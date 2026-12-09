@@ -372,7 +372,7 @@ def _parse_obs_date(value: str) -> date | None:
         return None
 
 
-def _is_missing(value: int | None, threshold: int) -> bool:
+def is_missing_value(value: int | None, threshold: int) -> bool:
     return value is None or value <= threshold
 
 
@@ -555,7 +555,7 @@ def _station_stats(
                 outside += 1
         if q_flag:
             qflags += 1
-        if _is_missing(value, config.missing_value_threshold):
+        if is_missing_value(value, config.missing_value_threshold):
             missing += 1
         elements.add(element)
         key = (sid, obs_date, element)
