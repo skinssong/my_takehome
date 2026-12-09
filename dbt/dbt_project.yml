@@ -1,0 +1,6 @@
+name: weather
+version: "1.0.0"
+config-version: 2
+profile: weather
+
+model-paths: ["models"]

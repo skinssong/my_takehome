@@ -1,0 +1,8 @@
+weather:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('WEATHER_DUCKDB_PATH', '/data/warehouse/weather.duckdb') }}"
+      schema: main
+      threads: 4
