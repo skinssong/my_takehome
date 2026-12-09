@@ -1,0 +1,42 @@
+# Data fetch configuration. Station selection lives here, never in code or SQL.
+# Add a sixth city by adding one more target and re-running the pipeline.
+
+source:
+  base_url: https://www.ncei.noaa.gov/pub/data/ghcn/daily
+  # NCEI serves the by_station files under the legacy CAN id even though the
+  # PDF, the config, and the rows use the CA0 form. The fetcher maps the id
+  # only for the URL and stores everything under the CA0 form.
+  station_path: by_station/{station_id_legacy}.csv.gz
+  reference_files:
+    - ghcnd-stations.txt
+    - ghcnd-inventory.txt
+    - ghcnd-countries.txt
+    - readme.txt
+  timeout_seconds: 30
+  attempts: 3
+  backoff_seconds: 0.5
+
+# Per-station files contain full history. This window is applied at ingest.
+window:
+  start: 2025-01-01
+  end: 2026-12-06
+
+landing:
+  root: /data/landing
+
+targets:
+  - station_id: CA006158731
+    city: Toronto
+    name: Toronto Pearson Intl A
+  - station_id: CA007025251
+    city: Montreal
+    name: Montreal Intl A (Trudeau)
+  - station_id: CA001108395
+    city: Vancouver
+    name: Vancouver Intl A (YVR)
+  - station_id: CA003031092
+    city: Calgary
+    name: Calgary Intl A (YYC)
+  - station_id: CA006106001
+    city: Ottawa
+    name: Ottawa Macdonald-Cartier Intl

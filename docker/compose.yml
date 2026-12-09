@@ -45,6 +45,13 @@ services:
       - weather-warehouse:/data/warehouse
       - weather-outputs:/data/outputs
 
+  config-init:
+    image: alpine:3.20
+    command: ["sh", "-c", "rm -rf /config/* && cp -R /src/. /config/"]
+    volumes:
+      - ../config:/src:ro
+      - weather-config:/config
+
   airflow-init:
     <<: *airflow-common
     entrypoint: /entrypoint
@@ -100,6 +107,8 @@ services:
         condition: service_healthy
       airflow-init:
         condition: service_completed_successfully
+      config-init:
+        condition: service_completed_successfully
 
   airflow-dag-processor:
     <<: *airflow-common
@@ -145,12 +154,14 @@ services:
       - weather-landing:/data/landing
       - weather-warehouse:/data/warehouse
       - weather-outputs:/data/outputs
-      - ../config:/app/config:ro
+      - weather-config:/app/config:ro
       - ../.env:/run/weather/.env:ro
     environment:
       WEATHER_ENV_FILE: /run/weather/.env
     depends_on:
       volumes-init:
+        condition: service_completed_successfully
+      config-init:
         condition: service_completed_successfully
 
   dbt:
@@ -170,6 +181,8 @@ services:
 volumes:
   postgres-data:
   airflow-logs:
+  weather-config:
+    name: weather-config
   weather-landing:
     name: weather-landing
   weather-warehouse:

@@ -15,6 +15,7 @@ ENV_PATH = os.environ.get("WEATHER_ENV_PATH", "")
 LANDING = Mount(target="/data/landing", source="weather-landing", type="volume")
 WAREHOUSE = Mount(target="/data/warehouse", source="weather-warehouse", type="volume")
 OUTPUTS = Mount(target="/data/outputs", source="weather-outputs", type="volume")
+CONFIG = Mount(target="/app/config", source="weather-config", type="volume", read_only=True)
 
 
 def runner(
@@ -46,11 +47,21 @@ with DAG(
     max_active_runs=1,
     tags=["weather"],
 ) as dag:
-    land = runner("land", PYTHON_IMAGE, "python -m weather_platform", [LANDING, WAREHOUSE, OUTPUTS])
-    ingest = runner("ingest", PYTHON_IMAGE, "python -m weather_platform", [LANDING, WAREHOUSE, OUTPUTS])
+    land = runner(
+        "land",
+        PYTHON_IMAGE,
+        "python -m weather_platform.land --config /app/config/pipeline.yml --run-id {{ run_id }}",
+        [LANDING, WAREHOUSE, OUTPUTS, CONFIG],
+    )
+    ingest = runner(
+        "ingest",
+        PYTHON_IMAGE,
+        "python -m weather_platform",
+        [LANDING, WAREHOUSE, OUTPUTS, CONFIG],
+    )
     model = runner("model", DBT_IMAGE, "build", [WAREHOUSE])
 
-    narrate_mounts = [LANDING, WAREHOUSE, OUTPUTS]
+    narrate_mounts = [LANDING, WAREHOUSE, OUTPUTS, CONFIG]
     narrate_env = {}
     if ENV_PATH:
         narrate_mounts.append(

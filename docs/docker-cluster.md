@@ -23,6 +23,8 @@ All container definitions live under `docker/`. Compose is `docker/compose.yml`,
 | Command | Does |
 |---|---|
 | `make up` | Build and start everything, then run the hello containers |
+| `make fetch` | Fetch the five station files and four reference files into the landing volume |
+| `make test` | Run the Python test suite on the host |
 | `make hello-python` | Run the Python hello container |
 | `make hello-dbt` | Run `dbt build` in the dbt image |
 | `make trigger` | Unpause and trigger `weather_pipeline` in Airflow |
@@ -52,6 +54,18 @@ Airflow never imports pipeline code. The scheduler creates sibling runner contai
 The two runner images share `weather-base`, which pins the Python version and UID. `dbt/requirements.txt` pins `duckdb` to the same version as `python/uv.lock`. Keep those in sync.
 
 The data volumes carry explicit names (`weather-landing`, `weather-warehouse`, `weather-outputs`) so containers created outside Compose can mount them.
+
+The `config-init` service copies `config/` into the `weather-config` named volume before the scheduler starts. Airflow-created runner containers mount that volume, so the DAG needs no host paths. After editing the config, run `make up` again to refresh the copy.
+
+## Data fetch
+
+`make fetch` runs `python -m weather_platform.land` in the Python image. It reads `config/pipeline.yml`, downloads the five station files and the four reference files from NCEI, and writes each one to the `weather-landing` volume.
+
+The landing store is content addressed. Station files land under `observations/<station_id>/<sha256>.csv.gz`; reference files land under `reference/<sha256>/<file_name>`. Each run writes `manifests/<run_id>.json` with the URL, hash, byte count, and status for every file. Fetching the same bytes again reuses the existing file and records `reused` instead of writing a duplicate.
+
+Land keeps the ETag and Last-Modified of each file in `state.json` on the landing volume and sends them with the next request. NCEI answers `304 Not Modified` when nothing changed, and land records `unchanged` without downloading anything; the five station files normally change daily, while the reference files change every few days. If a state entry points at a file that no longer exists, or `--force` is passed, land skips the validators and downloads again. The command prints one line per file and a summary, both counting only the bytes actually transferred.
+
+A failed file is recorded in the manifest with its error, the remaining files are still attempted, and the task exits non-zero so the run stops before ingest. The state and manifest are written either way, so a retry only refetches the failed files. The station files are requested under the legacy `CAN` name that NCEI serves, while every warehouse id stays in the `CA0` form.
 
 ## Reset
 

@@ -7,7 +7,7 @@ ENV PYTHONPATH=/app \
 
 COPY pyproject.toml uv.lock ./
 COPY weather_platform ./weather_platform
-RUN uv sync --frozen --no-dev
+RUN --mount=type=cache,target=/home/app/.cache/uv,uid=10001,gid=10001 uv sync --frozen --no-dev
 
 ENV PATH="/app/.venv/bin:${PATH}"
 

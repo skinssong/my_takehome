@@ -6,7 +6,7 @@ COMPOSE := docker compose -f $(COMPOSE_FILE) $(if $(ENV_FILE),--env-file $(ENV_F
 APP_COMPOSE := $(COMPOSE)
 TOOLS_COMPOSE := $(COMPOSE) --profile tools
 
-.PHONY: up base build down clean ui trigger logs hello-python hello-dbt shell-python shell-dbt
+.PHONY: up base build down clean ui trigger logs fetch test lint hello-python hello-dbt shell-python shell-dbt
 
 up: base
 	$(TOOLS_COMPOSE) build
@@ -47,6 +47,15 @@ logs:
 
 hello-python:
 	$(TOOLS_COMPOSE) run --rm python
+
+fetch:
+	$(TOOLS_COMPOSE) run --rm python python -m weather_platform.land
+
+test:
+	cd python && uv run pytest -q
+
+lint:
+	cd python && uv run ruff check . && uv run ruff format --check .
 
 hello-dbt:
 	$(TOOLS_COMPOSE) run --rm dbt build
