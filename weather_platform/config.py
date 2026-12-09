@@ -56,6 +56,10 @@ class ElementUnit:
     divisor: float
     unit: str
 
+    def scale(self, value: float) -> float:
+        """Convert a raw GHCN value to the configured unit."""
+        return value / self.divisor
+
 
 @dataclass(frozen=True)
 class NarrativeConfig:

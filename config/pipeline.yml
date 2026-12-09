@@ -50,7 +50,7 @@ elements:
     PRCP: {column: prcp_mm, divisor: 10, unit: "mm"}
     SNOW: {column: snow_mm, divisor: 1, unit: "mm"}
     SNWD: {column: snowd_mm, divisor: 1, unit: "mm"}
-    WDFG: {column: wdfg_deg, divisor: 1, unit: "deg"}
+    WDFG: {column: wdfg_deg, divisor: 1, unit: "degrees"}
     WSFG: {column: wsfg_ms, divisor: 10, unit: "m/s"}
     AWND: {column: awnd_ms, divisor: 10, unit: "m/s"}
 

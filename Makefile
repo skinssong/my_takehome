@@ -7,7 +7,7 @@ DBT := DBT_PROFILES_DIR=dbt_project uv run dbt
 WEATHER_DUCKDB_PATH ?= $(CURDIR)/data/warehouse/weather.duckdb
 export WEATHER_DUCKDB_PATH
 
-.PHONY: help setup data dbt narratives narratives-full validate test all clean
+.PHONY: help setup data dbt narratives narratives-full validate export test all clean
 
 help:
 	@echo "setup            create .venv with Python 3.12 and install dependencies"
@@ -16,6 +16,7 @@ help:
 	@echo "narratives       generate up to 10 Gemini narratives"
 	@echo "narratives-full  generate every narrative in the configured window (35 calls)"
 	@echo "validate         run the deterministic narrative validation and print a pass rate"
+	@echo "export           write outputs/narratives_sample.{json,md}"
 	@echo "test             pytest plus dbt build"
 	@echo "all              data, dbt, narratives, validate"
 	@echo "clean            remove build artefacts, downloaded data, and outputs"
@@ -37,6 +38,9 @@ narratives-full:
 
 validate:
 	$(PY) -m weather_platform.narratives validate
+
+export:
+	$(PY) -m weather_platform.narratives export
 
 test:
 	uv run pytest
