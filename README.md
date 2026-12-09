@@ -248,8 +248,8 @@ per-check and per-narrative pass rate.
 The free tier caps this model at 20 generate-content requests per day. The run
 below was the day's first, so `make narratives-full` generated 20 of 35
 station-days before the API returned `429 RESOURCE_EXHAUSTED`, then stopped
-cleanly with 14 rows left `pending` and one transient TLS failure recorded as
-`error`. That is the resumable path working as designed: rerunning
+cleanly with 14 rows left `pending` and one transient request failure recorded
+as `error`. That is the resumable path working as designed: rerunning
 `make narratives-full` the next day picks up the pending rows.
 
 `make validate` over the 20 completed narratives:
@@ -287,7 +287,6 @@ Three samples from `outputs/narratives_sample.json`:
 The seven-day window is deliberate: a fresh key can complete all 35 calls, and
 a day that has already spent its quota leaves a resumable table rather than a
 half-written one.
-
 
 ## Tradeoffs
 
