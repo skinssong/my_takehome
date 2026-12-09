@@ -1,7 +1,10 @@
 PIPELINE_VERSION ?= dev
 BASE_IMAGE := weather-base:$(PIPELINE_VERSION)
-APP_COMPOSE := docker compose
-TOOLS_COMPOSE := docker compose --profile tools
+COMPOSE_FILE := docker/compose.yml
+ENV_FILE := $(wildcard .env)
+COMPOSE := docker compose -f $(COMPOSE_FILE) $(if $(ENV_FILE),--env-file $(ENV_FILE),)
+APP_COMPOSE := $(COMPOSE)
+TOOLS_COMPOSE := $(COMPOSE) --profile tools
 
 .PHONY: up base build down clean ui trigger logs hello-python hello-dbt shell-python shell-dbt
 

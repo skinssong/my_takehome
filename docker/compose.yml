@@ -16,7 +16,7 @@ x-airflow-common: &airflow-common
     PIPELINE_VERSION: ${PIPELINE_VERSION:-dev}
     WEATHER_ENV_PATH: ${WEATHER_ENV_PATH:-}
   volumes:
-    - ./dags:/opt/airflow/dags
+    - ../dags:/opt/airflow/dags
     - airflow-logs:/opt/airflow/logs
   user: "${AIRFLOW_UID:-50000}:0"
 
@@ -85,7 +85,7 @@ services:
     # The Docker socket is root-owned and not group-writable on macOS.
     user: "0:0"
     volumes:
-      - ./dags:/opt/airflow/dags
+      - ../dags:/opt/airflow/dags
       - airflow-logs:/opt/airflow/logs
       - /var/run/docker.sock:/var/run/docker.sock
     healthcheck:
@@ -136,7 +136,8 @@ services:
   python:
     profiles: ["tools"]
     build:
-      context: ./python
+      context: ../python
+      dockerfile: ../docker/python/Dockerfile
       args:
         VERSION: ${PIPELINE_VERSION:-dev}
     image: weather-python:${PIPELINE_VERSION:-dev}
@@ -144,8 +145,8 @@ services:
       - weather-landing:/data/landing
       - weather-warehouse:/data/warehouse
       - weather-outputs:/data/outputs
-      - ./config:/app/config:ro
-      - ./.env:/run/weather/.env:ro
+      - ../config:/app/config:ro
+      - ../.env:/run/weather/.env:ro
     environment:
       WEATHER_ENV_FILE: /run/weather/.env
     depends_on:
@@ -155,7 +156,8 @@ services:
   dbt:
     profiles: ["tools"]
     build:
-      context: ./dbt
+      context: ../dbt
+      dockerfile: ../docker/dbt/Dockerfile
       args:
         VERSION: ${PIPELINE_VERSION:-dev}
     image: weather-dbt:${PIPELINE_VERSION:-dev}
