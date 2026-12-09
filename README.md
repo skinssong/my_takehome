@@ -26,8 +26,8 @@ UV + Python 3.12 -> ingest -> DuckDB raw -> dbt staging -> intermediate -> marts
 | Calgary | Calgary Intl A (YYC) | CA003031092 | AB |
 | Ottawa | Ottawa Macdonald-Cartier Intl | CA006106001 | ON |
 
-Observation window: 2023-01-01 to 2024-04-28. Narrative window: 2024-04-22 to
-2024-04-28 (the final seven days, 35 station-days).
+Observation window: 2025-01-01 to 2026-12-06. Narrative window: 2026-12-03 to
+2026-12-06 (the final four days, 20 station-days).
 
 ## Setup
 
@@ -60,13 +60,13 @@ Individual steps:
 make data             # download 9 files, load the raw schema
 make dbt              # dbt build: 12 views/models + 3 marts + 26 tests
 make narratives       # up to 10 Gemini narratives
-make narratives-full  # every narrative in the configured window (35 calls)
+make narratives-full  # every narrative in the configured window (20 calls)
 make validate         # deterministic validation and pass rate
 make export           # write outputs/narratives_sample.{json,md}
 ```
 
-`make narratives-full` is rate limited to 8 requests per minute, so 35 calls
-take about five minutes when quota allows. Generation is idempotent: a rerun
+`make narratives-full` is rate limited to 8 requests per minute, so 20 calls
+take about three minutes when quota allows. Generation is idempotent: a rerun
 skips rows whose input hash and status are unchanged, and `--force`
 regenerates them.
 
@@ -101,41 +101,48 @@ marts are small enough to rebuild as tables.
 
 ## Data source and the NCEI to S3 fallback
 
-The challenge points at `https://www.ncei.noaa.gov/pub/data/ghcn/daily/`. On
-this machine that host is unusable: the local network proxy resets its TLS
-handshake, so every request fails before the first byte. NOAA publishes the same
-files on its public S3 mirror, `https://noaa-ghcn-pds.s3.amazonaws.com`, which
-works and serves the identical GHCN v3.35 file set.
+The challenge points at `https://www.ncei.noaa.gov/pub/data/ghcn/daily/`. NCEI is
+the primary source and is what the current build uses. Its by_station directory
+still names the files with the legacy `CAN` id (`CAN06158731.csv.gz`), and the
+rows inside use the same legacy id; ingestion normalises both.
+
+NOAA also publishes the same files on its public S3 mirror,
+`https://noaa-ghcn-pds.s3.amazonaws.com`, which serves re-keyed `CA0` files. That
+copy is stale: four of the five station files end on 2024-04-28 where the NCEI
+files run through 2026-12-06. The mirror stays configured as a fallback for
+networks where NCEI is blocked, but NCEI is the better source whenever it
+answers.
 
 `config/pipeline.yml` declares both endpoints in order. Ingest tries NCEI first,
 falls back to S3 on a transport error, and caches each file under `data/raw`.
 The log shows the source actually used:
 
 ```
-s3    station CA006158731 -> CA006158731.csv.gz (108,495 bytes)
+ncei  station CA006158731 -> CA006158731.csv.gz (143,781 bytes)
 ...
-s3    metadata ghcnd-inventory.txt -> ghcnd-inventory.txt (36,415,532 bytes)
+ncei  metadata ghcnd-inventory.txt -> ghcnd-inventory.txt (36,415,532 bytes)
 ```
 
-The S3 `by_station` CSVs are laid out as `csv.gz/by_station/{id}.csv.gz`. Their
-current release is headerless; the documented header is still detected if a
-release ships one, and that behaviour has a unit test for both cases.
+The current release ships headerless by_station files. The documented header is
+still detected if a release includes one, and that behaviour has a unit test for
+both cases.
 
 ## Station ID normalization for v3.35
 
-The metadata files still use the legacy `CANdddddddd` ids
-(`CAN06158731`), while the by-station observation files use `CA0dddddddd`
-(`CA006158731`). Ingest normalises the metadata id:
+The metadata files and the NCEI by_station file names still use the legacy
+`CANdddddddd` ids (`CAN06158731`), while the row ids in the re-keyed S3 copies
+use `CA0dddddddd` (`CA006158731`). Config uses the `CA0` form. Both directions
+live in one module:
 
 ```
-CAN + dddddddd  ->  CA0 + dddddddd
-CAN06158731     ->  CA006158731
+CAN + dddddddd  ->  CA0 + dddddddd    normalize_station_id
+CA0 + dddddddd  ->  CAN + dddddddd    legacy_station_id (URL construction)
 ```
 
-The rule is one pure function, verified for all five targets, and applied to
-`raw_stations` and `raw_inventory`. `config/pipeline.yml` uses the observation
-form, which is what `raw_targets` joins on. No model needs to know about the
-legacy form.
+Ingestion normalises every observation row and every metadata row, so the
+warehouse, config and dbt joins all speak the `CA0` form. The downloader uses
+`legacy_station_id` to build the NCEI file name. No model needs to know about
+the legacy form.
 
 ## Config-driven stations and elements
 
@@ -178,14 +185,14 @@ q-flagged rows, missing values, out-of-window rows, inventory elements with no
 observations, and observations absent from the inventory. Measured result:
 
 ```
-CA006158731 Toronto   rows=25,944  elements=8 range=2013-06-13..2024-04-28 dupes=0 invalid_dates=0 qflag=3 missing=0
-CA007025251 Montreal  rows=26,415  elements=8 range=2013-02-18..2024-04-28 dupes=0 invalid_dates=0 qflag=1 missing=0
-CA001108395 Vancouver rows=72,041  elements=8 range=1957-01-06..2025-08-24 dupes=0 invalid_dates=0 qflag=8 missing=0
-CA003031092 Calgary   rows=27,457  elements=8 range=2012-07-12..2024-04-28 dupes=0 invalid_dates=0 qflag=35 missing=0
-CA006106001 Ottawa    rows=28,444  elements=8 range=2011-12-15..2024-04-28 dupes=0 invalid_dates=0 qflag=4 missing=0
+CA006158731 Toronto   rows=34,289  elements=8 range=2013-06-13..2026-12-06 dupes=0 invalid_dates=0 qflag=1 missing=0
+CA007025251 Montreal  rows=35,022  elements=8 range=2013-02-18..2026-12-06 dupes=0 invalid_dates=0 qflag=0 missing=0
+CA001108395 Vancouver rows=77,683  elements=8 range=1957-01-06..2026-12-06 dupes=0 invalid_dates=0 qflag=8 missing=0
+CA003031092 Calgary   rows=36,614  elements=8 range=2012-07-21..2026-12-06 dupes=0 invalid_dates=0 qflag=41 missing=0
+CA006106001 Ottawa    rows=38,431  elements=8 range=2011-12-15..2026-12-06 dupes=0 invalid_dates=0 qflag=3 missing=0
 ```
 
-**dbt tests** (26 data tests, all passing):
+**dbt tests** (26 data tests, all passing; 41 of 41 nodes successful):
 
 - `not_null` / `unique` on the configured targets and station catalog
 - no qualified row carries a `q_flag`
@@ -201,22 +208,26 @@ CA006106001 Ottawa    rows=28,444  elements=8 range=2011-12-15..2024-04-28 dupes
   null values, qualified rows, duplicates, days observed versus days in window,
   and the cross-element TMAX/TMIN violation count.
 - `int_coverage_gaps` compares inventory year ranges with observed dates.
-  `inventory_extends_past_observations` is true for four stations because the
-  inventory advertises data through 2026 while observations stop on 2024-04-28.
+  `inventory_extends_past_observations` is false for every station element with
+  the NCEI files, because both the inventory and the observations run through
+  2026. The check still runs and would flag the mismatch if a stale fallback
+  copy answered.
 - `mart_station_catalog` lists each station's element set, observed element
   count and days in the mart.
 
 Measured caveats:
 
-- Four of the five stations end on 2024-04-28. Vancouver's file continues to
-  2025-08-24, but the configured window ends on 2024-04-28, so the mart stops
-  there for all five.
-- `SNWD` is sparse: 107 of 484 window days for Toronto. `WDFG` and `WSFG` cover
-  368 of 484. The mart keeps `NULL` rather than interpolating.
-- 51 rows across the five files carry a non-empty `q_flag` and are excluded from
-  the qualified layer, then counted in `mart_data_quality`.
-- The inventory's 2026 end date disagrees with observed data for four stations.
-  That gap is surfaced, not hidden.
+- The mart covers 2025-01-01 to 2026-12-06, 705 days per station and 3,523
+  station-days in total.
+- `SNWD` is sparse: 11 of 705 window days for Vancouver, 174 for Toronto, 219
+  for Montreal, 233 for Calgary and 236 for Ottawa. `WDFG` and `WSFG` cover 445
+  to 583 days depending on station. The mart keeps `NULL` rather than
+  interpolating.
+- 53 rows across the five files carry a non-empty `q_flag` over their full
+  history. Three of those fall inside the configured window and are excluded
+  from the qualified layer, then counted in `mart_data_quality`.
+- The stale S3 fallback would shorten four stations to 2024-04-28 and trigger
+  the coverage-gap check. The current NCEI run does not.
 
 ## Narratives and validation
 
@@ -245,17 +256,15 @@ per-check and per-narrative pass rate.
 
 ### Measured result
 
-The free tier caps this model at 20 generate-content requests per day. The run
-below was the day's first, so `make narratives-full` generated 20 of 35
-station-days before the API returned `429 RESOURCE_EXHAUSTED`, then stopped
-cleanly with 14 rows left `pending` and one transient request failure recorded
-as `error`. That is the resumable path working as designed: rerunning
-`make narratives-full` the next day picks up the pending rows.
+The free tier allows 20 generate-content requests per day per model. The
+configured four-day window is exactly 20 station-days, so `make narratives-full`
+completes in one run. This build used `gemini-3.5-flash-lite`; `gemini-3.5-flash`
+had already spent its daily quota.
 
-`make validate` over the 20 completed narratives:
+`make validate` over the 20 narratives:
 
 ```
-Validated 20 narrative(s) for gemini-3.5-flash (v1)
+Validated 20 narrative(s) for gemini-3.5-flash-lite (v1)
   date_mentioned                   20/20 passed
   facts_match_mart                 20/20 passed
   facts_present                    20/20 passed
@@ -268,25 +277,27 @@ Narrative pass rate: 20/20 = 100.0%
 
 Three samples from `outputs/narratives_sample.json`:
 
-> **Toronto, 2024-04-24.** On 2024-04-24, Toronto recorded a maximum
-> temperature of 9.6 °C and a minimum temperature of 0.5 °C, with an average
-> temperature of 5.1 °C. The city saw 0.0 mm of precipitation and 0.0 mm of
-> snow during the day. Peak wind gusts reached 48.0 m/s from a direction of
-> 34.0 degrees.
+> **Calgary, 2026-12-03.** In Calgary on 2026-12-03, temperatures ranged from a
+> maximum of 7.8 °C to a minimum of -2.4 °C, with an average of 2.7 °C. There
+> was no precipitation or snowfall recorded, but the snow depth stood at 40.0
+> mm alongside a peak gust direction of 280.0 degrees and a peak gust speed of
+> 12.5 m/s.
 
-> **Vancouver, 2024-04-24.** On April 24, 2024, Vancouver recorded an average
-> temperature of 10.5 °C, with a high of 12.1 °C and a low of 8.8 °C. The city
-> received 3.3 mm of precipitation and 0.0 mm of snow. Wind gusts reached
-> 42.0 m/s from a direction of 31.0 degrees.
+> **Montreal, 2026-12-04.** On December 4, 2026, Montreal experienced a maximum
+> temperature of 7.1 °C and a minimum temperature of -1.8 °C, with an average
+> temperature of 2.7 °C. Total precipitation reached 0.4 mm while snowfall was
+> 0.0 mm. Wind gust data recorded a direction of 350.0 degrees and a speed of
+> 9.7 m/s.
 
-> **Calgary, 2024-04-22.** On April 22, 2024, Calgary recorded a maximum
-> temperature of 14.6 °C and a minimum temperature of 3.2 °C, with an average
-> temperature of 8.9 °C. Total precipitation and snowfall were both 0.0 mm.
-> Peak wind gusts reached 58.0 m/s from a direction of 31.0 degrees.
+> **Toronto, 2026-12-04.** On December 4, 2026, Toronto experienced a high
+> temperature of 10.3 °C and a low of 3.5 °C, with an average temperature of
+> 6.9 °C. Rainfall totalled 7.3 mm, while snowfall was recorded at 0.0 mm.
+> Additionally, the day saw a gust wind direction of 110.0 degrees and a peak
+> wind gust speed of 13.3 m/s.
 
-The seven-day window is deliberate: a fresh key can complete all 35 calls, and
-a day that has already spent its quota leaves a resumable table rather than a
-half-written one.
+The window is a config value. Widening it is safe: generation is resumable, so
+a day that spends its quota leaves the remaining rows `pending` rather than
+failing the run.
 
 ## Tradeoffs
 
@@ -301,14 +312,17 @@ half-written one.
   using a native upsert, because the DuckDB adapter does not expose a portable
   one. A unique index on `(station_id, obs_date, model, prompt_version)` keeps
   the key honest.
-- **Seven-day narrative window.** A month of narratives would be 150 calls at 8
-  requests per minute, which spends the free-tier quota for little extra
-  evidence. The window is a config value.
+- **Four-day narrative window.** The free tier allows 20 requests per day per
+  model, so the window is 20 station-days. A month of narratives would be 150
+  calls and several days of quota for little extra evidence. The window is a
+  config value and a wider one resumes cleanly.
 - **Validation trusts the facts array.** It checks the values the model says it
   used, not every number in the prose. A prose-only number check needs an
   extraction pass; that is listed below.
-- **NCEI is untested in practice.** The fallback is a first-class config entry,
-  but on this machine NCEI never answers, so only the S3 path is exercised.
+- **Source duality.** NCEI names files with the legacy id and serves the current
+  data; the S3 mirror is re-keyed and stale. The fallback helps only where NCEI
+  is blocked, and it answers with older data, so the ingest log records which
+  endpoint served each file.
 
 ## What I would improve with more time
 

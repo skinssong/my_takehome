@@ -1,31 +1,31 @@
 {
-  "model": "gemini-3.5-flash",
+  "model": "gemini-3.5-flash-lite",
   "prompt_version": "v1",
   "window": {
-    "start": "2024-04-22",
-    "end": "2024-04-28"
+    "start": "2026-12-03",
+    "end": "2026-12-06"
   },
   "count": 15,
   "narratives": [
     {
       "station_id": "CA003031092",
-      "obs_date": "2024-04-22",
+      "obs_date": "2026-12-03",
       "metro": "Calgary",
-      "narrative": "On April 22, 2024, Calgary recorded a maximum temperature of 14.6 °C and a minimum temperature of 3.2 °C, with an average temperature of 8.9 °C. Total precipitation and snowfall were both 0.0 mm. Peak wind gusts reached 58.0 m/s from a direction of 31.0 degrees.",
+      "narrative": "In Calgary on 2026-12-03, temperatures ranged from a maximum of 7.8 °C to a minimum of -2.4 °C, with an average of 2.7 °C. There was no precipitation or snowfall recorded, but the snow depth stood at 40.0 mm alongside a peak gust direction of 280.0 degrees and a peak gust speed of 12.5 m/s.",
       "facts": [
         {
           "element": "TMAX",
-          "value": 14.6,
+          "value": 7.8,
           "unit": "°C"
         },
         {
           "element": "TMIN",
-          "value": 3.2,
+          "value": -2.4,
           "unit": "°C"
         },
         {
           "element": "TAVG",
-          "value": 8.9,
+          "value": 2.7,
           "unit": "°C"
         },
         {
@@ -39,40 +39,45 @@
           "unit": "mm"
         },
         {
-          "element": "WSFG",
-          "value": 58.0,
-          "unit": "m/s"
+          "element": "SNWD",
+          "value": 40.0,
+          "unit": "mm"
         },
         {
           "element": "WDFG",
-          "value": 31.0,
+          "value": 280.0,
           "unit": "degrees"
+        },
+        {
+          "element": "WSFG",
+          "value": 12.5,
+          "unit": "m/s"
         }
       ],
-      "model": "gemini-3.5-flash",
+      "model": "gemini-3.5-flash-lite",
       "prompt_version": "v1",
-      "input_hash": "c95c2899267818cde096a154c7ded2ac0e5d7fd4d79a992be37c74e126d30ad4",
-      "generated_at": "2026-12-09T12:23:00.122526"
+      "input_hash": "1d4f53bdd8ecbe5b06284a71ad442fb6f38201cc9f8d65d7628ba6d1dadddd78",
+      "generated_at": "2026-12-09T12:53:42.281992"
     },
     {
       "station_id": "CA007025251",
-      "obs_date": "2024-04-22",
+      "obs_date": "2026-12-03",
       "metro": "Montreal",
-      "narrative": "On April 22, 2024, Montreal recorded a maximum temperature of 8.8 °C and a minimum temperature of -2.3 °C, with a daily average of 3.3 °C. No precipitation was recorded, with both PRCP and SNOW measuring 0.0 mm. Peak wind gusts reached 44.0 m/s from a direction of 28.0 degrees.",
+      "narrative": "Montreal experienced a high temperature of 12.2 °C and a low of 0.0 °C on 2026-12-03, resulting in an average temperature of 6.1 °C. There was no precipitation or snow recorded, while the day saw peak wind gust speeds reaching 12.8 m/s from 280.0 degrees.",
       "facts": [
         {
           "element": "TMAX",
-          "value": 8.8,
+          "value": 12.2,
           "unit": "°C"
         },
         {
           "element": "TMIN",
-          "value": -2.3,
+          "value": 0.0,
           "unit": "°C"
         },
         {
           "element": "TAVG",
-          "value": 3.3,
+          "value": 6.1,
           "unit": "°C"
         },
         {
@@ -87,39 +92,39 @@
         },
         {
           "element": "WSFG",
-          "value": 44.0,
+          "value": 12.8,
           "unit": "m/s"
         },
         {
           "element": "WDFG",
-          "value": 28.0,
+          "value": 280.0,
           "unit": "degrees"
         }
       ],
-      "model": "gemini-3.5-flash",
+      "model": "gemini-3.5-flash-lite",
       "prompt_version": "v1",
-      "input_hash": "e987e51bb65f211d678ef4b13d25997891105be07355cf1d588bcbd3d7c7872a",
-      "generated_at": "2026-12-09T12:23:04.961559"
+      "input_hash": "17b52ed30ee2acdabe83dae98c1216dbb115749f871d846e6fcfe952ef5ebdf0",
+      "generated_at": "2026-12-09T12:53:43.744660"
     },
     {
       "station_id": "CA006106001",
-      "obs_date": "2024-04-22",
+      "obs_date": "2026-12-03",
       "metro": "Ottawa",
-      "narrative": "On April 22, 2024, Ottawa recorded a maximum temperature of 11.4 °C and a minimum temperature of -4.4 °C, with an average temperature of 3.5 °C. The city saw 0.0 mm of precipitation and 0.0 mm of snowfall throughout the day. Peak wind gusts reached 44.0 m/s from a direction of 25.0 degrees.",
+      "narrative": "On December 3, 2026, Ottawa recorded a maximum temperature of 12.2 °C and a minimum temperature of -1.0 °C, resulting in an average temperature of 5.6 °C. There was no precipitation or snow recorded. Additionally, wind gust measurements reached 11.4 m/s from a direction of 200.0 degrees.",
       "facts": [
         {
           "element": "TMAX",
-          "value": 11.4,
+          "value": 12.2,
           "unit": "°C"
         },
         {
           "element": "TMIN",
-          "value": -4.4,
+          "value": -1.0,
           "unit": "°C"
         },
         {
           "element": "TAVG",
-          "value": 3.5,
+          "value": 5.6,
           "unit": "°C"
         },
         {
@@ -134,39 +139,39 @@
         },
         {
           "element": "WSFG",
-          "value": 44.0,
+          "value": 11.4,
           "unit": "m/s"
         },
         {
           "element": "WDFG",
-          "value": 25.0,
+          "value": 200.0,
           "unit": "degrees"
         }
       ],
-      "model": "gemini-3.5-flash",
+      "model": "gemini-3.5-flash-lite",
       "prompt_version": "v1",
-      "input_hash": "ad2320b277c0b9ac86bb889721ea51f07a5121a1373d3ff03e289547db6f0446",
-      "generated_at": "2026-12-09T12:23:14.283831"
+      "input_hash": "7b4325fd7e63534aacb8f56d02ad54ca49466790591c051edd7910d6d070e54b",
+      "generated_at": "2026-12-09T12:53:54.054679"
     },
     {
       "station_id": "CA006158731",
-      "obs_date": "2024-04-22",
+      "obs_date": "2026-12-03",
       "metro": "Toronto",
-      "narrative": "On April 22, 2024, Toronto recorded a high temperature of 14.3 °C and a low of -1.4 °C, with a daily average of 6.5 °C. Total precipitation was 0.0 mm and snowfall was 0.0 mm. Peak wind gusts reached 36.0 m/s from a direction of 16.0 degrees.",
+      "narrative": "Toronto experienced a maximum temperature of 14.7 °C and a minimum temperature of 4.1 °C on 2026-12-03, with an average temperature of 9.4 °C. Precipitation and snowfall both measured 0.0 mm. Additionally, peak wind gusts reached 10.8 m/s from a direction of 200.0 degrees.",
       "facts": [
         {
           "element": "TMAX",
-          "value": 14.3,
+          "value": 14.7,
           "unit": "°C"
         },
         {
           "element": "TMIN",
-          "value": -1.4,
+          "value": 4.1,
           "unit": "°C"
         },
         {
           "element": "TAVG",
-          "value": 6.5,
+          "value": 9.4,
           "unit": "°C"
         },
         {
@@ -181,44 +186,44 @@
         },
         {
           "element": "WSFG",
-          "value": 36.0,
+          "value": 10.8,
           "unit": "m/s"
         },
         {
           "element": "WDFG",
-          "value": 16.0,
+          "value": 200.0,
           "unit": "degrees"
         }
       ],
-      "model": "gemini-3.5-flash",
+      "model": "gemini-3.5-flash-lite",
       "prompt_version": "v1",
-      "input_hash": "beccb972c72eeda98fa0730caad3cd746cc03d7a75295f20ab840e72711d205e",
-      "generated_at": "2026-12-09T12:23:23.256922"
+      "input_hash": "95efa95da11cdae0569cadac5a12ef6f489b61d2986d2209d0518c99084c0421",
+      "generated_at": "2026-12-09T12:53:58.632873"
     },
     {
       "station_id": "CA001108395",
-      "obs_date": "2024-04-22",
+      "obs_date": "2026-12-03",
       "metro": "Vancouver",
-      "narrative": "On April 22, 2024, Vancouver experienced an average temperature of 8.7 °C, with a high of 13.8 °C and a low of 3.5 °C. The city recorded 0.0 mm of precipitation and 0.0 mm of snow. Peak wind gusts reached 32.0 m/s from a direction of 29.0 degrees.",
+      "narrative": "On 2026-12-03, Vancouver recorded an average temperature of 6.1 °C, with a high of 7.5 °C and a low of 4.7 °C. Precipitation reached 11.8 mm, while snowfall was 0.0 mm. Additionally, a maximum wind gust of 8.9 m/s came from a direction of 70.0 degrees.",
       "facts": [
         {
           "element": "TAVG",
-          "value": 8.7,
+          "value": 6.1,
           "unit": "°C"
         },
         {
           "element": "TMAX",
-          "value": 13.8,
+          "value": 7.5,
           "unit": "°C"
         },
         {
           "element": "TMIN",
-          "value": 3.5,
+          "value": 4.7,
           "unit": "°C"
         },
         {
           "element": "PRCP",
-          "value": 0.0,
+          "value": 11.8,
           "unit": "mm"
         },
         {
@@ -228,39 +233,39 @@
         },
         {
           "element": "WSFG",
-          "value": 32.0,
+          "value": 8.9,
           "unit": "m/s"
         },
         {
           "element": "WDFG",
-          "value": 29.0,
+          "value": 70.0,
           "unit": "degrees"
         }
       ],
-      "model": "gemini-3.5-flash",
+      "model": "gemini-3.5-flash-lite",
       "prompt_version": "v1",
-      "input_hash": "d6c1edfb0c1f0292252e292ee8fafed745000068f10d696ec34a325eae618689",
-      "generated_at": "2026-12-09T12:23:30.687527"
+      "input_hash": "f05083121091f6a63f5def5e8cc90c764dc901ba9931164673bdcbe9df81d99f",
+      "generated_at": "2026-12-09T12:54:06.851610"
     },
     {
       "station_id": "CA003031092",
-      "obs_date": "2024-04-23",
+      "obs_date": "2026-12-04",
       "metro": "Calgary",
-      "narrative": "On 2024-04-23, Calgary had an average temperature of 7.9 °C, reaching a maximum of 17.0 °C and a minimum of -1.2 °C. The city recorded 0.0 mm of PRCP and 0.0 mm of SNOW. Maximum wind gusts reached 47.0 m/s from a direction of 18.0 degrees.",
+      "narrative": "On 2026-12-04, Calgary recorded an average temperature of -2.9 °C, with a high of 0.3 °C and a low of -6.0 °C. Total precipitation and snowfall were both 0.0 mm, while snow depth was measured at 40.0 mm.",
       "facts": [
         {
           "element": "TAVG",
-          "value": 7.9,
+          "value": -2.9,
           "unit": "°C"
         },
         {
           "element": "TMAX",
-          "value": 17.0,
+          "value": 0.3,
           "unit": "°C"
         },
         {
           "element": "TMIN",
-          "value": -1.2,
+          "value": -6.0,
           "unit": "°C"
         },
         {
@@ -274,134 +279,35 @@
           "unit": "mm"
         },
         {
-          "element": "WSFG",
-          "value": 47.0,
-          "unit": "m/s"
-        },
-        {
-          "element": "WDFG",
-          "value": 18.0,
-          "unit": "degrees"
+          "element": "SNWD",
+          "value": 40.0,
+          "unit": "mm"
         }
       ],
-      "model": "gemini-3.5-flash",
+      "model": "gemini-3.5-flash-lite",
       "prompt_version": "v1",
-      "input_hash": "a5fe5346c319e9adb2951c6be0cf3ba34714423a7a6f1a196041e0404d8e39cb",
-      "generated_at": "2026-12-09T12:23:39.324576"
+      "input_hash": "57adba71d7988457a1f85425ea8b7088348435910e6469b99cebd1cb60f6639f",
+      "generated_at": "2026-12-09T12:54:16.561764"
     },
     {
       "station_id": "CA007025251",
-      "obs_date": "2024-04-23",
+      "obs_date": "2026-12-04",
       "metro": "Montreal",
-      "narrative": "Montreal recorded a maximum temperature of 19.5 °C and a minimum temperature of 2.5 °C on 2024-04-23, with an average temperature of 11.0 °C. The city saw 0.0 mm of precipitation and 0.0 mm of snow throughout the day. Maximum wind gusts were measured at 57.0 m/s from a direction of 26.0 degrees.",
+      "narrative": "On December 4, 2026, Montreal experienced a maximum temperature of 7.1 °C and a minimum temperature of -1.8 °C, with an average temperature of 2.7 °C. Total precipitation reached 0.4 mm while snowfall was 0.0 mm. Wind gust data recorded a direction of 350.0 degrees and a speed of 9.7 m/s.",
       "facts": [
         {
           "element": "TMAX",
-          "value": 19.5,
+          "value": 7.1,
           "unit": "°C"
         },
         {
           "element": "TMIN",
-          "value": 2.5,
+          "value": -1.8,
           "unit": "°C"
         },
         {
           "element": "TAVG",
-          "value": 11.0,
-          "unit": "°C"
-        },
-        {
-          "element": "PRCP",
-          "value": 0.0,
-          "unit": "mm"
-        },
-        {
-          "element": "SNOW",
-          "value": 0.0,
-          "unit": "mm"
-        },
-        {
-          "element": "WSFG",
-          "value": 57.0,
-          "unit": "m/s"
-        },
-        {
-          "element": "WDFG",
-          "value": 26.0,
-          "unit": "degrees"
-        }
-      ],
-      "model": "gemini-3.5-flash",
-      "prompt_version": "v1",
-      "input_hash": "88c531dc1721aad70be6dbb80273f9cfd5c5e01283c0826748189fe4a83e929f",
-      "generated_at": "2026-12-09T12:25:22.830873"
-    },
-    {
-      "station_id": "CA006106001",
-      "obs_date": "2024-04-23",
-      "metro": "Ottawa",
-      "narrative": "On 2024-04-23, Ottawa recorded a maximum temperature of 17.8 °C and a minimum temperature of 1.8 °C, bringing the daily average temperature to 9.8 °C. The city received 9.0 mm of precipitation and 0.0 mm of snow. Peak wind gusts reached 70.0 m/s from a wind direction of 19.0 degrees.",
-      "facts": [
-        {
-          "element": "TMAX",
-          "value": 17.8,
-          "unit": "°C"
-        },
-        {
-          "element": "TMIN",
-          "value": 1.8,
-          "unit": "°C"
-        },
-        {
-          "element": "TAVG",
-          "value": 9.8,
-          "unit": "°C"
-        },
-        {
-          "element": "PRCP",
-          "value": 9.0,
-          "unit": "mm"
-        },
-        {
-          "element": "SNOW",
-          "value": 0.0,
-          "unit": "mm"
-        },
-        {
-          "element": "WSFG",
-          "value": 70.0,
-          "unit": "m/s"
-        },
-        {
-          "element": "WDFG",
-          "value": 19.0,
-          "unit": "degrees"
-        }
-      ],
-      "model": "gemini-3.5-flash",
-      "prompt_version": "v1",
-      "input_hash": "3ce2e479e9ba6ba74e90f03b25d608fde05005bb4847829bcacd1d755aa8c341",
-      "generated_at": "2026-12-09T12:25:29.880565"
-    },
-    {
-      "station_id": "CA006158731",
-      "obs_date": "2024-04-23",
-      "metro": "Toronto",
-      "narrative": "On 2024-04-23, Toronto recorded an average temperature of 12.4 °C, with a high of 16.9 °C and a low of 7.9 °C. Precipitation totaled 0.4 mm, with 0.0 mm of snow falling during the day. Peak wind gusts reached 70.0 m/s from a direction of 22.0 degrees.",
-      "facts": [
-        {
-          "element": "TAVG",
-          "value": 12.4,
-          "unit": "°C"
-        },
-        {
-          "element": "TMAX",
-          "value": 16.9,
-          "unit": "°C"
-        },
-        {
-          "element": "TMIN",
-          "value": 7.9,
+          "value": 2.7,
           "unit": "°C"
         },
         {
@@ -415,161 +321,45 @@
           "unit": "mm"
         },
         {
-          "element": "WSFG",
-          "value": 70.0,
-          "unit": "m/s"
-        },
-        {
           "element": "WDFG",
-          "value": 22.0,
+          "value": 350.0,
           "unit": "degrees"
-        }
-      ],
-      "model": "gemini-3.5-flash",
-      "prompt_version": "v1",
-      "input_hash": "201ad46336e3aab4f99db4d4270b16eb7db137e3c5803e6d2d58f26d7013c84c",
-      "generated_at": "2026-12-09T12:26:25.272983"
-    },
-    {
-      "station_id": "CA001108395",
-      "obs_date": "2024-04-23",
-      "metro": "Vancouver",
-      "narrative": "Vancouver experienced a dry day on April 23, 2024, with 0.0 mm of precipitation and 0.0 mm of snow. Temperatures reached a high of 18.4 °C and dropped to a low of 3.3 °C. The average temperature for the day was 10.9 °C.",
-      "facts": [
-        {
-          "element": "PRCP",
-          "value": 0.0,
-          "unit": "mm"
-        },
-        {
-          "element": "SNOW",
-          "value": 0.0,
-          "unit": "mm"
-        },
-        {
-          "element": "TMAX",
-          "value": 18.4,
-          "unit": "°C"
-        },
-        {
-          "element": "TMIN",
-          "value": 3.3,
-          "unit": "°C"
-        },
-        {
-          "element": "TAVG",
-          "value": 10.9,
-          "unit": "°C"
-        }
-      ],
-      "model": "gemini-3.5-flash",
-      "prompt_version": "v1",
-      "input_hash": "527862989dd3df2d91f1f1d4e855d528f2c16f89eaac9d3b99d59a4ca1f74677",
-      "generated_at": "2026-12-09T12:26:56.295868"
-    },
-    {
-      "station_id": "CA003031092",
-      "obs_date": "2024-04-24",
-      "metro": "Calgary",
-      "narrative": "On April 24, 2024, Calgary recorded 0.0 mm of precipitation and 0.0 mm of snowfall. Peak wind gusts were measured at 47.0 m/s from a direction of 29.0 degrees.",
-      "facts": [
-        {
-          "element": "PRCP",
-          "value": 0.0,
-          "unit": "mm"
-        },
-        {
-          "element": "SNOW",
-          "value": 0.0,
-          "unit": "mm"
         },
         {
           "element": "WSFG",
-          "value": 47.0,
+          "value": 9.7,
           "unit": "m/s"
-        },
-        {
-          "element": "WDFG",
-          "value": 29.0,
-          "unit": "degrees"
         }
       ],
-      "model": "gemini-3.5-flash",
+      "model": "gemini-3.5-flash-lite",
       "prompt_version": "v1",
-      "input_hash": "61d8fdb7615bc17453dc1549997b73a77ff203ca296cc941dfb8a8b7279fd5c5",
-      "generated_at": "2026-12-09T12:27:02.115393"
-    },
-    {
-      "station_id": "CA007025251",
-      "obs_date": "2024-04-24",
-      "metro": "Montreal",
-      "narrative": "Montreal experienced an average temperature of 4.4 °C on April 24, 2024, reaching a high of 9.8 °C and dropping to a low of -1.0 °C. Total precipitation measured 12.8 mm, with 0.0 mm of snow recorded. Maximum wind gusts reached 58.0 m/s from a direction of 1.0 degrees.",
-      "facts": [
-        {
-          "element": "TAVG",
-          "value": 4.4,
-          "unit": "°C"
-        },
-        {
-          "element": "TMAX",
-          "value": 9.8,
-          "unit": "°C"
-        },
-        {
-          "element": "TMIN",
-          "value": -1.0,
-          "unit": "°C"
-        },
-        {
-          "element": "PRCP",
-          "value": 12.8,
-          "unit": "mm"
-        },
-        {
-          "element": "SNOW",
-          "value": 0.0,
-          "unit": "mm"
-        },
-        {
-          "element": "WSFG",
-          "value": 58.0,
-          "unit": "m/s"
-        },
-        {
-          "element": "WDFG",
-          "value": 1.0,
-          "unit": "degrees"
-        }
-      ],
-      "model": "gemini-3.5-flash",
-      "prompt_version": "v1",
-      "input_hash": "4afba9a826d3da509aca25bcea6919f834c4721898b25def58691ca996a41e11",
-      "generated_at": "2026-12-09T12:28:16.102419"
+      "input_hash": "74929cc83a922bae85e669713e2adc0eef83ab7a1d04d2bece94ec5528f52db8",
+      "generated_at": "2026-12-09T12:54:21.385445"
     },
     {
       "station_id": "CA006106001",
-      "obs_date": "2024-04-24",
+      "obs_date": "2026-12-04",
       "metro": "Ottawa",
-      "narrative": "On April 24, 2024, Ottawa recorded an average temperature of 2.7 °C, reaching a maximum temperature of 8.7 °C and a minimum of -3.4 °C. Total precipitation for the day was 5.8 mm, with 0.0 mm of snow. Peak winds reached a speed of 58.0 m/s from a direction of 34.0 degrees.",
+      "narrative": "On December 4, 2026, Ottawa recorded a maximum temperature of 5.7 °C and a minimum temperature of -2.5 °C, with an average temperature of 1.6 °C. Precipitation reached 0.8 mm while snowfall was 0.0 mm. Winds reached a peak gust speed of 12.5 m/s from a direction of 90.0 degrees.",
       "facts": [
         {
-          "element": "TAVG",
-          "value": 2.7,
-          "unit": "°C"
-        },
-        {
           "element": "TMAX",
-          "value": 8.7,
+          "value": 5.7,
           "unit": "°C"
         },
         {
           "element": "TMIN",
-          "value": -3.4,
+          "value": -2.5,
+          "unit": "°C"
+        },
+        {
+          "element": "TAVG",
+          "value": 1.6,
           "unit": "°C"
         },
         {
           "element": "PRCP",
-          "value": 5.8,
+          "value": 0.8,
           "unit": "mm"
         },
         {
@@ -579,44 +369,44 @@
         },
         {
           "element": "WSFG",
-          "value": 58.0,
+          "value": 12.5,
           "unit": "m/s"
         },
         {
           "element": "WDFG",
-          "value": 34.0,
+          "value": 90.0,
           "unit": "degrees"
         }
       ],
-      "model": "gemini-3.5-flash",
+      "model": "gemini-3.5-flash-lite",
       "prompt_version": "v1",
-      "input_hash": "5cbc7f5dffc53e9bfd675d181f7046bfea399c5ae2b16d1772a013bd91d2a392",
-      "generated_at": "2026-12-09T12:28:21.803321"
+      "input_hash": "c076c608b380d89b39d7835d616e774967da12c642338ae6379a94f7b719765f",
+      "generated_at": "2026-12-09T12:54:29.285390"
     },
     {
       "station_id": "CA006158731",
-      "obs_date": "2024-04-24",
+      "obs_date": "2026-12-04",
       "metro": "Toronto",
-      "narrative": "On 2024-04-24, Toronto recorded a maximum temperature of 9.6 °C and a minimum temperature of 0.5 °C, with an average temperature of 5.1 °C. The city saw 0.0 mm of precipitation and 0.0 mm of snow during the day. Peak wind gusts reached 48.0 m/s from a direction of 34.0 degrees.",
+      "narrative": "On December 4, 2026, Toronto experienced a high temperature of 10.3 °C and a low of 3.5 °C, with an average temperature of 6.9 °C. Rainfall totalled 7.3 mm, while snowfall was recorded at 0.0 mm. Additionally, the day saw a gust wind direction of 110.0 degrees and a peak wind gust speed of 13.3 m/s.",
       "facts": [
         {
           "element": "TMAX",
-          "value": 9.6,
+          "value": 10.3,
           "unit": "°C"
         },
         {
           "element": "TMIN",
-          "value": 0.5,
+          "value": 3.5,
           "unit": "°C"
         },
         {
           "element": "TAVG",
-          "value": 5.1,
+          "value": 6.9,
           "unit": "°C"
         },
         {
           "element": "PRCP",
-          "value": 0.0,
+          "value": 7.3,
           "unit": "mm"
         },
         {
@@ -625,45 +415,30 @@
           "unit": "mm"
         },
         {
-          "element": "WSFG",
-          "value": 48.0,
-          "unit": "m/s"
+          "element": "WDFG",
+          "value": 110.0,
+          "unit": "degrees"
         },
         {
-          "element": "WDFG",
-          "value": 34.0,
-          "unit": "degrees"
+          "element": "WSFG",
+          "value": 13.3,
+          "unit": "m/s"
         }
       ],
-      "model": "gemini-3.5-flash",
+      "model": "gemini-3.5-flash-lite",
       "prompt_version": "v1",
-      "input_hash": "53b5821a0b4dc7e35b4c61421ff1a872ecd53dacc155f526a83c969ca1f83d45",
-      "generated_at": "2026-12-09T12:28:31.604636"
+      "input_hash": "2c0aa94328eced268c77775b2790d09825384fb3b71a26e2860f89662279794b",
+      "generated_at": "2026-12-09T12:54:36.774294"
     },
     {
       "station_id": "CA001108395",
-      "obs_date": "2024-04-24",
+      "obs_date": "2026-12-04",
       "metro": "Vancouver",
-      "narrative": "On April 24, 2024, Vancouver recorded an average temperature of 10.5 °C, with a high of 12.1 °C and a low of 8.8 °C. The city received 3.3 mm of precipitation and 0.0 mm of snow. Wind gusts reached 42.0 m/s from a direction of 31.0 degrees.",
+      "narrative": "Vancouver experienced a dry day on 2026-12-04 with no recorded precipitation or snow. Temperatures reached a high of 7.4 °C and dropped to a low of 1.6 °C, resulting in an average temperature of 4.5 °C.",
       "facts": [
         {
-          "element": "TAVG",
-          "value": 10.5,
-          "unit": "°C"
-        },
-        {
-          "element": "TMAX",
-          "value": 12.1,
-          "unit": "°C"
-        },
-        {
-          "element": "TMIN",
-          "value": 8.8,
-          "unit": "°C"
-        },
-        {
           "element": "PRCP",
-          "value": 3.3,
+          "value": 0.0,
           "unit": "mm"
         },
         {
@@ -672,20 +447,225 @@
           "unit": "mm"
         },
         {
+          "element": "TMAX",
+          "value": 7.4,
+          "unit": "°C"
+        },
+        {
+          "element": "TMIN",
+          "value": 1.6,
+          "unit": "°C"
+        },
+        {
+          "element": "TAVG",
+          "value": 4.5,
+          "unit": "°C"
+        }
+      ],
+      "model": "gemini-3.5-flash-lite",
+      "prompt_version": "v1",
+      "input_hash": "825bd49170afbd7dd271add47c510fc7c7851064faddc1368c1a16df9e7a8a20",
+      "generated_at": "2026-12-09T12:54:44.286383"
+    },
+    {
+      "station_id": "CA003031092",
+      "obs_date": "2026-12-05",
+      "metro": "Calgary",
+      "narrative": "On 2026-12-05, Calgary recorded a maximum temperature of 4.9 °C and a minimum temperature of -7.7 °C, resulting in an average temperature of -1.4 °C. Precipitation and snowfall were both 0.0 mm, while snow depth remained at 20.0 mm.",
+      "facts": [
+        {
+          "element": "TMAX",
+          "value": 4.9,
+          "unit": "°C"
+        },
+        {
+          "element": "TMIN",
+          "value": -7.7,
+          "unit": "°C"
+        },
+        {
+          "element": "TAVG",
+          "value": -1.4,
+          "unit": "°C"
+        },
+        {
+          "element": "PRCP",
+          "value": 0.0,
+          "unit": "mm"
+        },
+        {
+          "element": "SNOW",
+          "value": 0.0,
+          "unit": "mm"
+        },
+        {
+          "element": "SNWD",
+          "value": 20.0,
+          "unit": "mm"
+        }
+      ],
+      "model": "gemini-3.5-flash-lite",
+      "prompt_version": "v1",
+      "input_hash": "fd85057e7c9eb69cacc2c79acbeb34453b8d71ec8d08ba647e8a4283c60bfa34",
+      "generated_at": "2026-12-09T12:54:51.861783"
+    },
+    {
+      "station_id": "CA007025251",
+      "obs_date": "2026-12-05",
+      "metro": "Montreal",
+      "narrative": "On 2026-12-05, Montreal experienced a maximum temperature of 7.7 °C and a minimum temperature of -2.5 °C, with an average temperature of 2.6 °C. Precipitation totaled 5.7 mm with 0.0 mm of snow, alongside a gust wind direction of 20.0 degrees and a peak gust speed of 10.3 m/s.",
+      "facts": [
+        {
+          "element": "TMAX",
+          "value": 7.7,
+          "unit": "°C"
+        },
+        {
+          "element": "TMIN",
+          "value": -2.5,
+          "unit": "°C"
+        },
+        {
+          "element": "TAVG",
+          "value": 2.6,
+          "unit": "°C"
+        },
+        {
+          "element": "PRCP",
+          "value": 5.7,
+          "unit": "mm"
+        },
+        {
+          "element": "SNOW",
+          "value": 0.0,
+          "unit": "mm"
+        },
+        {
+          "element": "WDFG",
+          "value": 20.0,
+          "unit": "degrees"
+        },
+        {
           "element": "WSFG",
-          "value": 42.0,
+          "value": 10.3,
+          "unit": "m/s"
+        }
+      ],
+      "model": "gemini-3.5-flash-lite",
+      "prompt_version": "v1",
+      "input_hash": "491242b6f6e0ac09c6cf8e01557553089aa66c5f4c702a110b499777299929d6",
+      "generated_at": "2026-12-09T12:54:59.318402"
+    },
+    {
+      "station_id": "CA006106001",
+      "obs_date": "2026-12-05",
+      "metro": "Ottawa",
+      "narrative": "On December 5, 2026, Ottawa recorded a maximum temperature of 5.8 \u0010\u0000C and a minimum temperature of -3.0 \u0010\u0000C, with an average temperature of 1.4 \u0010\u0000C. Total precipitation reached 1.9 mm, while peak wind gusts hit 15.0 m/s from 330.0 degrees.",
+      "facts": [
+        {
+          "element": "TMAX",
+          "value": 5.8,
+          "unit": "\u0010\u0000C"
+        },
+        {
+          "element": "TMIN",
+          "value": -3.0,
+          "unit": "\u0010\u0000C"
+        },
+        {
+          "element": "TAVG",
+          "value": 1.4,
+          "unit": "\u0010\u0000C"
+        },
+        {
+          "element": "PRCP",
+          "value": 1.9,
+          "unit": "mm"
+        },
+        {
+          "element": "WSFG",
+          "value": 15.0,
           "unit": "m/s"
         },
         {
           "element": "WDFG",
-          "value": 31.0,
+          "value": 330.0,
           "unit": "degrees"
         }
       ],
-      "model": "gemini-3.5-flash",
+      "model": "gemini-3.5-flash-lite",
       "prompt_version": "v1",
-      "input_hash": "ec2eaf6ba97445a579672866284cc95bd602d02a15910f8dc69e3341f9c27192",
-      "generated_at": "2026-12-09T12:28:37.681270"
+      "input_hash": "7809878a008e3a73b405dd875cb8014a5318a3612d2eb4b68ee365f53b44dc0e",
+      "generated_at": "2026-12-09T12:55:08.153121"
+    },
+    {
+      "station_id": "CA006158731",
+      "obs_date": "2026-12-05",
+      "metro": "Toronto",
+      "narrative": "Toronto experienced a maximum temperature of 12.4 °C and a minimum temperature of 3.1 °C on 2026-12-05, resulting in an average temperature of 7.8 °C. Precipitation and snowfall both measured 0.0 mm, while the gust wind direction reached 330.0 degrees with a peak gust speed of 14.4 m/s.",
+      "facts": [
+        {
+          "element": "TMAX",
+          "value": 12.4,
+          "unit": "°C"
+        },
+        {
+          "element": "TMIN",
+          "value": 3.1,
+          "unit": "°C"
+        },
+        {
+          "element": "TAVG",
+          "value": 7.8,
+          "unit": "°C"
+        },
+        {
+          "element": "PRCP",
+          "value": 0.0,
+          "unit": "mm"
+        },
+        {
+          "element": "SNOW",
+          "value": 0.0,
+          "unit": "mm"
+        },
+        {
+          "element": "WDFG",
+          "value": 330.0,
+          "unit": "degrees"
+        },
+        {
+          "element": "WSFG",
+          "value": 14.4,
+          "unit": "m/s"
+        }
+      ],
+      "model": "gemini-3.5-flash-lite",
+      "prompt_version": "v1",
+      "input_hash": "5a1ccb06233a29cdf83cbcea4bb73e09475afcf16426f529e8c825c9dcb7be16",
+      "generated_at": "2026-12-09T12:55:13.866518"
+    },
+    {
+      "station_id": "CA001108395",
+      "obs_date": "2026-12-05",
+      "metro": "Vancouver",
+      "narrative": "On 2026-12-05, Vancouver recorded a precipitation level of 0.9 mm. There was no snowfall reported, with a total of 0.0 mm of snow.",
+      "facts": [
+        {
+          "element": "PRCP",
+          "value": 0.9,
+          "unit": "mm"
+        },
+        {
+          "element": "SNOW",
+          "value": 0.0,
+          "unit": "mm"
+        }
+      ],
+      "model": "gemini-3.5-flash-lite",
+      "prompt_version": "v1",
+      "input_hash": "ccc767b2b675115ea96db3a9b7a2573f50f6ff65483074dea7b418bec39041a3",
+      "generated_at": "2026-12-09T12:55:21.579775"
     }
   ]
 }
