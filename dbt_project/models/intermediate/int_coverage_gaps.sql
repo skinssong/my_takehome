@@ -1,8 +1,8 @@
 {{ config(materialized='view') }}
 
 -- Inventory promises versus what the observation files actually contain. This
--- is where the 2026 inventory end date meets 2024 observations for four of the
--- five stations, and where Vancouver's longer history shows up.
+-- is where a 2026 inventory end date meets 2024 observations for several
+-- stations, and where a station with a longer history shows up.
 with obs_window as (
     select * from {{ ref('stg_window') }}
 ),
