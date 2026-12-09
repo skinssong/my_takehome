@@ -151,7 +151,7 @@ def plan_window(
     end: date,
     force: bool,
 ) -> tuple[list[Plan], int]:
-    days = load_station_days(connection, config, start, end)
+    days = load_station_days(connection, start, end)
     plans: list[Plan] = []
     skipped = 0
     for day in days:

@@ -8,9 +8,6 @@ from pathlib import Path
 
 import duckdb
 
-from ..config import PipelineConfig
-
-
 @dataclass(frozen=True)
 class ElementMeta:
     element: str
@@ -100,7 +97,6 @@ def element_meta(connection: duckdb.DuckDBPyConnection) -> dict[str, ElementMeta
 
 def load_station_days(
     connection: duckdb.DuckDBPyConnection,
-    config: PipelineConfig,
     start: date,
     end: date,
 ) -> list[StationDay]:
