@@ -1,0 +1,69 @@
+# Pipeline configuration. Station and element selection lives here (and in the
+# downloaded GHCN metadata), never in dbt SQL. Add a sixth city by adding one
+# entry under `targets` and re-running `make data && make dbt`.
+
+# Endpoints are tried in order. The first one that answers wins; every file is
+# cached under data/raw so later runs do not re-download.
+sources:
+  endpoints:
+    - name: ncei
+      base_url: https://www.ncei.noaa.gov/pub/data/ghcn/daily
+      station_path: by_station/{station_id}.csv.gz
+      metadata_path: "{name}"
+      timeout_seconds: 20
+    - name: s3
+      base_url: https://noaa-ghcn-pds.s3.amazonaws.com
+      station_path: csv.gz/by_station/{station_id}.csv.gz
+      metadata_path: "{name}"
+      timeout_seconds: 20
+
+# Observation window used by the dbt intermediate layer. Late-arriving rows for
+# dates inside this window are picked up by the incremental mart.
+window:
+  start: 2023-01-01
+  end: 2024-04-28
+
+# The five target airports. station_id uses the v3.35 "CA0" form found in the
+# by_station observation files. The legacy "CAN" form in the metadata files is
+# normalised to this form during ingestion.
+targets:
+  - metro: Toronto
+    station_id: CA006158731
+  - metro: Montreal
+    station_id: CA007025251
+  - metro: Vancouver
+    station_id: CA001108395
+  - metro: Calgary
+    station_id: CA003031092
+  - metro: Ottawa
+    station_id: CA006106001
+
+elements:
+  # Empty list means "every element the inventory reports for a target
+  # station". Populate it to narrow the pipeline without touching SQL.
+  allowlist: []
+  # divisor converts the raw GHCN value to the scaled unit.
+  units:
+    TMAX: {column: tmax_c, divisor: 10, unit: "°C"}
+    TMIN: {column: tmin_c, divisor: 10, unit: "°C"}
+    TAVG: {column: tavg_c, divisor: 10, unit: "°C"}
+    PRCP: {column: prcp_mm, divisor: 10, unit: "mm"}
+    SNOW: {column: snow_mm, divisor: 1, unit: "mm"}
+    SNWD: {column: snowd_mm, divisor: 1, unit: "mm"}
+    WDFG: {column: wdfg_deg, divisor: 1, unit: "deg"}
+    WSFG: {column: wsfg_ms, divisor: 10, unit: "m/s"}
+    AWND: {column: awnd_ms, divisor: 10, unit: "m/s"}
+
+# GHCN uses -9999 for a missing measurement.
+missing_value_threshold: -9999
+
+narratives:
+  model: gemini-3.5-flash
+  # Final seven days of the observation window: 5 stations x 7 days = 35 calls.
+  start: 2024-04-22
+  end: 2024-04-28
+  prompt_version: v1
+  rpm: 8
+  max_retries: 4
+  timeout_seconds: 60
+  temperature: 0.2
