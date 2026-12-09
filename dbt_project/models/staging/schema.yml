@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: stg_observations
+    description: Staged GHCN observations with typed dates and the missing sentinel nulled.
+    columns:
+      - name: station_id
+        tests:
+          - not_null
+      - name: obs_date
+        tests:
+          - not_null
+      - name: element
+        tests:
+          - not_null
+
+  - name: stg_stations
+    description: GHCN station metadata with normalised station ids.
+    columns:
+      - name: normalized_station_id
+        tests:
+          - not_null
+
+  - name: stg_targets
+    description: Configured targets loaded from config/pipeline.yml.
+    columns:
+      - name: station_id
+        tests:
+          - not_null
+          - unique
+      - name: metro
+        tests:
+          - not_null
+
+  - name: stg_inventory
+    description: GHCN element inventory per station.
+    columns:
+      - name: normalized_station_id
+        tests:
+          - not_null
+      - name: element
+        tests:
+          - not_null
+
+  - name: int_element_catalog
+    description: Target stations joined to their inventory elements; drives the mart column list.
+    columns:
+      - name: station_id
+        tests:
+          - not_null
+      - name: element
+        tests:
+          - not_null

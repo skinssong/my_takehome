@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: mart_daily_weather
+    description: One row per station-day with one column per inventory element.
+    columns:
+      - name: station_id
+        tests:
+          - not_null
+      - name: obs_date
+        tests:
+          - not_null
+      - name: metro
+        tests:
+          - not_null
+      - name: station_name
+        tests:
+          - not_null
+
+  - name: mart_station_catalog
+    description: One row per configured target with metadata and element coverage.
+    columns:
+      - name: station_id
+        tests:
+          - not_null
+          - unique
+      - name: metro
+        tests:
+          - not_null
+
+  - name: mart_data_quality
+    description: Station x element quality and coverage metrics for the configured window.
+    columns:
+      - name: station_id
+        tests:
+          - not_null
+      - name: element
+        tests:
+          - not_null
