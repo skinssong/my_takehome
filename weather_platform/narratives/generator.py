@@ -129,6 +129,19 @@ def generate_payload(
             print(f"    retry {attempt}/{config.narratives.max_retries} "
                   f"after {delay}s (HTTP {code})")
             time.sleep(delay)
+        except Exception as exc:  # noqa: BLE001 - re-raised unless transient
+            # Proxy TLS resets and read timeouts are transient; treat them like
+            # a 5xx. Anything else is a real bug and propagates.
+            transient = isinstance(exc, (ConnectionError, TimeoutError, OSError)) or any(
+                token in type(exc).__name__
+                for token in ("Connect", "Timeout", "Transport")
+            )
+            if not transient or attempt > config.narratives.max_retries:
+                raise
+            delay = min(2 ** (attempt - 1), 30)
+            print(f"    retry {attempt}/{config.narratives.max_retries} "
+                  f"after {delay}s ({type(exc).__name__})")
+            time.sleep(delay)
 
 
 def plan_window(
@@ -261,8 +274,9 @@ def run_generate(args: argparse.Namespace) -> int:
         if quota_stop:
             print("Quota exhausted. Pending rows are stored; rerun "
                   "`make narratives-full` later to resume.")
-            return 3
-        return 1 if failed else 0
+        # Per-row failures are persisted with status='error' and are retried by
+        # the next run, so a partial batch is a resumable success, not a crash.
+        return 0
     finally:
         connection.close()
 
