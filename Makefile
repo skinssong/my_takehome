@@ -14,7 +14,7 @@ help:
 	@echo "data             download 9 GHCN files and load the DuckDB raw schema"
 	@echo "dbt              dbt build (models + tests) against data/warehouse/weather.duckdb"
 	@echo "narratives       generate up to 10 Gemini narratives"
-	@echo "narratives-full  generate every narrative in the configured window (35 calls)"
+	@echo "narratives-full  generate every narrative in the configured window (20 calls)"
 	@echo "validate         run the deterministic narrative validation and print a pass rate"
 	@echo "export           write outputs/narratives_sample.{json,md}"
 	@echo "test             pytest plus dbt build"

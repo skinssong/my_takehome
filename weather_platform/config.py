@@ -16,6 +16,8 @@ from pathlib import Path
 
 import yaml
 
+from .station_ids import legacy_station_id
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG_PATH = REPO_ROOT / "config" / "pipeline.yml"
 DEFAULT_DB_PATH = REPO_ROOT / "data" / "warehouse" / "weather.duckdb"
@@ -37,7 +39,10 @@ class SourceEndpoint:
     timeout_seconds: int
 
     def station_url(self, station_id: str) -> str:
-        return f"{self.base_url.rstrip('/')}/{self.station_path.format(station_id=station_id)}"
+        path = self.station_path.format(
+            station_id=station_id, station_id_legacy=legacy_station_id(station_id)
+        )
+        return f"{self.base_url.rstrip('/')}/{path}"
 
     def metadata_url(self, name: str) -> str:
         return f"{self.base_url.rstrip('/')}/{self.metadata_path.format(name=name)}"

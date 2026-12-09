@@ -8,7 +8,9 @@ sources:
   endpoints:
     - name: ncei
       base_url: https://www.ncei.noaa.gov/pub/data/ghcn/daily
-      station_path: by_station/{station_id}.csv.gz
+      # NCEI still names the by_station files with the legacy CAN id; the rows
+      # inside use the same legacy form and are normalised during ingestion.
+      station_path: by_station/{station_id_legacy}.csv.gz
       metadata_path: "{name}"
       timeout_seconds: 20
     - name: s3
@@ -20,8 +22,8 @@ sources:
 # Observation window used by the dbt intermediate layer. Late-arriving rows for
 # dates inside this window are picked up by the incremental mart.
 window:
-  start: 2023-01-01
-  end: 2024-04-28
+  start: 2025-01-01
+  end: 2026-12-06
 
 # The five target airports. station_id uses the v3.35 "CA0" form found in the
 # by_station observation files. The legacy "CAN" form in the metadata files is
@@ -58,10 +60,12 @@ elements:
 missing_value_threshold: -9999
 
 narratives:
-  model: gemini-3.5-flash
-  # Final seven days of the observation window: 5 stations x 7 days = 35 calls.
-  start: 2024-04-22
-  end: 2024-04-28
+  model: gemini-3.5-flash-lite
+  # Four days x 5 stations = 20 calls. The free tier allows 20 generate-content
+  # requests per day per model, so this window completes in one run and the
+  # generator resumes cleanly if the window is widened later.
+  start: 2026-12-03
+  end: 2026-12-06
   prompt_version: v1
   rpm: 8
   max_retries: 4

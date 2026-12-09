@@ -19,6 +19,7 @@ import duckdb
 
 from .config import METADATA_FILES, PipelineConfig, get_config
 from .sources import fetch_metadata_files, fetch_station_file
+from .station_ids import normalize_station_id
 
 # Fixed-width column boundaries from GHCN readme.txt (1-based, inclusive).
 STATION_FIELDS = {
@@ -62,24 +63,6 @@ def _to_int(value: str) -> int | None:
         return int(value)
     except (TypeError, ValueError):
         return None
-
-
-def normalize_station_id(station_id: str) -> str:
-    """Map GHCN v3.35 legacy `CANdddddddd` ids to the observation-file form.
-
-    ghcnd-stations.txt and ghcnd-inventory.txt still use `CAN06158731` while the
-    by_station observation files use `CA006158731`. The rule is
-    CAN + dddddddd -> CA0 + dddddddd. Anything already normalised passes
-    through untouched.
-    """
-    station_id = station_id.strip()
-    if (
-        station_id.startswith("CAN")
-        and len(station_id) == 11
-        and station_id[3:].isdigit()
-    ):
-        return "CA0" + station_id[3:]
-    return station_id
 
 
 def parse_station_line(line: str) -> dict[str, object] | None:
@@ -132,7 +115,7 @@ def parse_observation_row(row: list[str]) -> tuple | None:
     if not station_id or not obs_date or not element:
         return None
     return (
-        station_id,
+        normalize_station_id(station_id),
         obs_date,
         element,
         _to_int(value),
