@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 from datetime import datetime, timedelta
 
+import yaml
 from airflow.providers.docker.operators.docker import DockerOperator
 from airflow.sdk import DAG, get_current_context, task
 from docker.types import Mount
@@ -12,13 +13,16 @@ PYTHON_IMAGE = f"weather-python:{VERSION}"
 DBT_IMAGE = f"weather-dbt:{VERSION}"
 ENV_PATH = os.environ.get("WEATHER_ENV_PATH", "")
 
+CONFIG_PATH = "/app/config/pipeline.yml"
+with open(CONFIG_PATH, encoding="utf-8") as config_file:
+    PIPELINE_CONFIG = yaml.safe_load(config_file)
+
 # NCEI publishes daily. Calibrate this time against the Last-Modified headers
 # land records in state.json before treating it as final.
 SCHEDULE = "0 14 * * *"
 WINDOW_START = "2025-01-01"  # Keep in sync with config/pipeline.yml and dbt_project.yml.
-NARRATE_LIMIT = 10
+NARRATE_LIMIT = int(PIPELINE_CONFIG["narrative"]["max_rows"])
 FULL_REFRESH_WEEKDAY = 6  # Sunday, Monday=0.
-CONFIG_PATH = "/app/config/pipeline.yml"
 RUN_ID = "{{ run_id }}"
 
 LANDING = Mount(target="/data/landing", source="weather-landing", type="volume")

@@ -44,7 +44,7 @@ You need Docker Desktop with Compose, `make`, and a Gemini API key. Host Python 
 
 5. Open the Airflow UI at http://localhost:8080. The default username and password are both `airflow`.
 
-6. Watch the `weather_pipeline` run. The first run bootstraps the warehouse. Land writes the source files, and ingest creates the raw tables. `model_full` builds the dbt graph. Narrate generates up to 10 station-days, and refresh rebuilds the narrative status report.
+6. Watch the `weather_pipeline` run. The first run bootstraps the warehouse. Land writes the source files, and ingest creates the raw tables. `model_full` builds the dbt graph. Narrate generates a batch of station-days, and refresh rebuilds the narrative status report.
 
 `make trigger-full` is the full-run path. `make bootstrap` is a local debugging shortcut that runs fetch, ingest, and an incremental `dbt build` outside Airflow. It skips narrate and the full refresh, so it is not a second backfill mechanism.
 
@@ -78,7 +78,7 @@ By default, the UI listens on port 4213. Run this query to check the fact size:
 select count(*) from main_marts.fct_daily_weather;
 ```
 
-The run used here produced 23,541 fact rows across 3,523 station-days. The first narrate run generates up to 10 station-days. Later runs continue with the remaining requests, or `make narrate-backfill LIMIT=500` works through them in bulk.
+The run used here produced 23,541 fact rows across 3,523 station-days. `make narrate-backfill LIMIT=500` works through the narrative queue in bulk.
 
 ## Architecture
 
@@ -169,7 +169,7 @@ Marts read intermediate models and other marts, never staging. `rpt_` tables are
 
 The narrate stage reads the request queue newest first. Each request includes the station name, city, date, and the observations that exist for that day, with display units. The prompt asks for two to four sentences and forbids invented values. It also asks the model to call flagged observations provisional.
 
-Generation uses `gemini-3.5-flash-lite` at temperature 0.2. The client spaces calls at 10 per minute to respect the free-tier rate limit. The DAG also caps each run at 10 narratives. That cap keeps a run short and leaves daily quota for later runs. It is a per-run batch size, not a total limit. Later runs and `make narrate-backfill` process the rest of the queue. The deterministic validator checks that every number in the prose matches an observation or a date part within 0.5. It also checks that the text is not empty and stays under 120 words. The optional LLM validator is off by default.
+Generation uses `gemini-3.5-flash-lite` at temperature 0.2. The client spaces calls at `requests_per_minute` (10 by default) to respect the free-tier rate limit. The DAG caps each run at `narrative.max_rows` (50 by default). The cap keeps the task within its 30-minute timeout. The queue holds about 3,500 station-days, and a full drain at 10 calls per minute would take about six hours. It is a per-run batch size, not a total limit. Raise it with the `narrate_limit` parameter or `--conf '{"narrate_limit": 100}'`. Later runs and `make narrate-backfill` process the rest of the queue. The deterministic validator checks that every number in the prose matches an observation or a date part within 0.5. It also checks that the text is not empty and stays under 120 words. The optional LLM validator is off by default.
 
 Each outcome stores the narrative, model, prompt version, input JSON, validation status, issues, and attempt count. `make narrate-supersede` marks rows from an older model or prompt as superseded. A generation failure is reported and the request stays in the queue for the next run. Outputs are also written as JSONL under the outputs volume.
 
@@ -179,7 +179,7 @@ Two narratives from the run used for this README:
 
 > **Montreal, 2026-12-06.** On 2026-12-06, Montreal recorded a high temperature of 5.7 °C and a low of -3.3 °C, with an average temperature of 1.2 °C. Precipitation for the day totaled 4.8 mm, with 0.0 mm of snow. Winds reached a peak speed of 17.5 m/s from 160.0 degrees.
 
-A full window contains about 3,500 station-days. The per-run cap leaves most of them for later runs. Use `make narrate-backfill LIMIT=500` outside Airflow to work through the queue faster.
+A full window contains about 3,500 station-days. Use `make narrate-backfill LIMIT=500` outside Airflow to work through the queue faster.
 
 ## Data quality
 
