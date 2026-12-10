@@ -4,10 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from weather_platform.config import load_config
-from weather_platform.fetch import FetchError
-from weather_platform.land import LandingError, _report, build_jobs, land
-from weather_platform.landing import LandingStore
+from weather_platform.adapters.config import load_config
+from weather_platform.adapters.fetch import FetchError
+from weather_platform.adapters.store import LandingStore
+from weather_platform.pipeline.land import LandingError, build_jobs, report
+from weather_platform.pipeline.land import run as run_stage
 
 NOW = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
 LATER = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
@@ -111,7 +112,7 @@ def test_land_downloads_once_then_uses_validators_and_force(tmp_path):
     mapping = full_mapping(config)
     client = StubClient(mapping)
 
-    manifest = land(config, client=client, store=store, run_id="run-1", now=NOW)
+    manifest = run_stage(config, client=client, store=store, run_id="run-1", now=NOW)
 
     jobs = build_jobs(config)
     assert [job.kind for job in jobs] == ["observation", "observation", "reference", "reference"]
@@ -130,16 +131,16 @@ def test_land_downloads_once_then_uses_validators_and_force(tmp_path):
         "ghcnd-inventory.txt",
     }
     transferred = sum(entry.size for entry in manifest.files)
-    assert _report(manifest)[0] == f"downloaded CA006158731 ({manifest.files[0].size} bytes)"
-    assert _report(manifest)[-1] == (
+    assert report(manifest)[0] == f"downloaded CA006158731 ({manifest.files[0].size} bytes)"
+    assert report(manifest)[-1] == (
         f"landed 4 files ({transferred} bytes transferred: 4 downloaded) for run run-1"
     )
 
-    second = land(config, client=StubClient(mapping), store=store, run_id="run-2", now=NOW)
+    second = run_stage(config, client=StubClient(mapping), store=store, run_id="run-2", now=NOW)
     assert [entry.status for entry in second.files] == ["reused"] * 4
 
     validated = LandingStore(tmp_path / "validated")
-    first = land(
+    first = run_stage(
         config,
         client=StubClient(validated_mapping(config)),
         store=validated,
@@ -147,7 +148,7 @@ def test_land_downloads_once_then_uses_validators_and_force(tmp_path):
         now=NOW,
     )
     client = StubClient(not_modified_mapping(config))
-    unchanged = land(config, client=client, store=validated, run_id="run-2", now=LATER)
+    unchanged = run_stage(config, client=client, store=validated, run_id="run-2", now=LATER)
 
     assert [entry.status for entry in unchanged.files] == ["unchanged"] * 4
     assert call_headers(client)[config.source.station_url("CA006158731")] == {
@@ -155,7 +156,7 @@ def test_land_downloads_once_then_uses_validators_and_force(tmp_path):
     }
     assert validated.read_state()["CA006158731"]["etag"] == '"toronto-1"'
     assert validated.read_state()["CA006158731"]["checked_at"] == "2026-12-10T12:00:00Z"
-    assert _report(unchanged)[-1] == (
+    assert report(unchanged)[-1] == (
         "landed 4 files (0 bytes transferred: 4 unchanged) for run run-2"
     )
 
@@ -166,7 +167,7 @@ def test_land_downloads_once_then_uses_validators_and_force(tmp_path):
             config.source.station_url("CA006158731"): FakeResponse(b"toronto-bytes"),
         }
     )
-    redownloaded = land(config, client=client, store=validated, run_id="run-3", now=LATER)
+    redownloaded = run_stage(config, client=client, store=validated, run_id="run-3", now=LATER)
 
     assert call_headers(client)[config.source.station_url("CA006158731")] == {}
     assert [entry.status for entry in redownloaded.files] == [
@@ -175,11 +176,11 @@ def test_land_downloads_once_then_uses_validators_and_force(tmp_path):
         "unchanged",
         "unchanged",
     ]
-    assert _report(redownloaded)[-1] == (
+    assert report(redownloaded)[-1] == (
         "landed 4 files (13 bytes transferred: 1 downloaded, 3 unchanged) for run run-3"
     )
 
-    forced = land(
+    forced = run_stage(
         config,
         client=StubClient(full_mapping(config)),
         store=validated,
@@ -199,7 +200,7 @@ def test_a_failed_file_is_recorded_and_does_not_stop_the_others(tmp_path):
     store = LandingStore(tmp_path)
 
     with pytest.raises(LandingError) as excinfo:
-        land(config, client=client, store=store, run_id="run-1", now=NOW)
+        run_stage(config, client=client, store=store, run_id="run-1", now=NOW)
 
     manifest = excinfo.value.manifest
     failed = [entry for entry in manifest.files if entry.status == "failed"]

@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from weather_platform.config import ConfigError, load_config
-from weather_platform.station_ids import legacy_station_id, normalize_station_id
+from weather_platform.adapters.config import ConfigError, load_config
+from weather_platform.domain.station_ids import legacy_station_id, normalize_station_id
 
 VALID = textwrap.dedent(
     """\
@@ -69,7 +69,7 @@ def test_the_config_contract_and_its_errors(tmp_path):
     assert [target.station_id for target in config.targets] == ["CA006158731", "CA007025251"]
     assert config.targets[0].city == "Toronto"
     assert config.targets[0].name == "Toronto Pearson Intl A"
-    assert config.landing.root == Path("/tmp/landing")
+    assert config.landing_root == Path("/tmp/landing")
     assert config.narrative.model == "gemini-3.5-flash-lite"
     assert config.narrative.prompt_version == 2
     assert config.narrative.max_rows == 9
@@ -84,7 +84,7 @@ def test_the_config_contract_and_its_errors(tmp_path):
     assert config.source.reference_url("ghcnd-stations.txt").endswith("/ghcnd-stations.txt")
 
     without_landing = VALID.replace("landing:\n  root: /tmp/landing\n", "")
-    assert load_config(write(tmp_path, without_landing)).landing.root == Path("/data/landing")
+    assert load_config(write(tmp_path, without_landing)).landing_root == Path("/data/landing")
 
     without_narrative = VALID.replace(NARRATIVE_BLOCK, "")
     defaults = load_config(write(tmp_path, without_narrative)).narrative
@@ -115,6 +115,7 @@ def test_the_config_contract_and_its_errors(tmp_path):
         (VALID + "  - station_id: CAN06158731\n", "duplicate"),
         (VALID.replace("end: 2026-12-06", "end: 2024-01-01"), "window"),
         (VALID.replace("start: 2025-01-01", 'start: "2025-13-01"'), "window"),
+        (VALID.replace("start: 2025-01-01", "start: 2025-13-01"), "invalid config"),
         (
             VALID.replace("requests_per_minute: 20", "requests_per_minute: 0"),
             "requests_per_minute",

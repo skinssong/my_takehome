@@ -17,6 +17,8 @@ source:
   backoff_seconds: 0.5
 
 # Per-station files contain full history. The dbt layer applies this window.
+# The scheduled DAG overrides window_end with the run date; these values are
+# the standalone defaults for local builds.
 window:
   start: 2025-01-01
   end: 2026-12-06

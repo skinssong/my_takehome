@@ -1,14 +1,17 @@
 import gzip
+import json
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 import duckdb
 import pytest
 
-from weather_platform import ingest as ingest_module
-from weather_platform.ghcnd import PARSER_VERSION
-from weather_platform.ingest import FileOutcome, IngestError, _report, ingest
-from weather_platform.landing import LandingStore, Manifest, ManifestEntry
+from weather_platform.adapters.store import LandingStore, Manifest, ManifestEntry
+from weather_platform.adapters.warehouse import connect
+from weather_platform.domain.ghcnd import PARSER_VERSION
+from weather_platform.pipeline import ingest as ingest_module
+from weather_platform.pipeline.ingest import FileOutcome, IngestError, report
+from weather_platform.pipeline.ingest import run as run_stage
 
 NOW = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
 LATER = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
@@ -96,6 +99,15 @@ def query(warehouse: Path, sql: str):
     conn = duckdb.connect(str(warehouse))
     try:
         return conn.execute(sql).fetchall()
+    finally:
+        conn.close()
+
+
+def ingest(*, store, warehouse, manifest_path, now=None):
+    """Run the stage against a warehouse file, the way the CLI does."""
+    conn = connect(warehouse)
+    try:
+        return run_stage(conn, store, manifest_path, now=now)
     finally:
         conn.close()
 
@@ -194,7 +206,7 @@ def test_bad_files_fail_without_leaving_partial_rows(tmp_path, monkeypatch):
     manifest = write_run(store, "run-5", [], errors=["CA006158731: boom"])
     with pytest.raises(IngestError, match="fetch failure"):
         ingest(store=store, warehouse=refused, manifest_path=manifest, now=NOW)
-    assert not refused.exists()
+    assert query(refused, "SELECT count(*) FROM raw.ingest_ledger") == [(0,)]
 
     rollback_store = LandingStore(tmp_path / "rollback")
     rollback = tmp_path / "rollback.duckdb"
@@ -274,7 +286,7 @@ def test_ledger_versions_references_issues_and_reporting(tmp_path, monkeypatch):
         issue_warehouse, "SELECT line_number, rule FROM quality.issues ORDER BY line_number"
     ) == [(2, "malformed_line"), (3, "duplicate")]
 
-    assert _report(
+    assert report(
         [
             FileOutcome("CA006158731", "loaded", rows=3, issues=0),
             FileOutcome("CA007025251", "skipped"),
@@ -296,3 +308,14 @@ def test_ledger_versions_references_issues_and_reporting(tmp_path, monkeypatch):
             manifest_path=store.manifest_path("missing"),
             now=NOW,
         )
+
+
+def test_a_manifest_without_a_run_id_fails(tmp_path):
+    store = LandingStore(tmp_path / "landing")
+    manifest = write_run(store, "run-1", [])
+    data = json.loads(manifest.read_text())
+    data.pop("run_id")
+    manifest.write_text(json.dumps(data))
+
+    with pytest.raises(IngestError, match="run_id"):
+        ingest(store=store, warehouse=tmp_path / "weather.duckdb", manifest_path=manifest)

@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from weather_platform.ghcnd import (
+from weather_platform.domain.ghcnd import (
     COUNTRY_CODEC,
     INVENTORY_CODEC,
     STATION_CODEC,

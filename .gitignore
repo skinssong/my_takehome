@@ -11,8 +11,6 @@ __pycache__/
 # Data and warehouse
 data/raw/
 data/warehouse/
-reference/data/raw/
-reference/data/warehouse/
 *.duckdb
 *.duckdb.wal
 
@@ -24,10 +22,11 @@ dbt/.user.yml
 dbt_project/target/
 dbt_project/dbt_packages/
 dbt_project/logs/
-reference/dbt_project/target/
-reference/dbt_project/dbt_packages/
-reference/dbt_project/logs/
 logs/
+
+# Reference material and challenge prompt
+reference/
+2026 Data Platform Developer Take Home Technical.pdf
 
 # OS
 .DS_Store

@@ -6,11 +6,15 @@ DUCKDB_UI_PORT ?= 4213
 COMPOSE_FILE := docker/compose.yml
 ENV_FILE := $(wildcard .env)
 WEATHER_ENV_PATH ?= $(if $(wildcard .env),$(CURDIR)/.env,)
+WINDOW_START ?= 2025-01-01
+WINDOW_END ?= $(shell date -u +%Y-%m-%d)
+DBT_VARS := --vars '{"window_start": "$(WINDOW_START)", "window_end": "$(WINDOW_END)"}'
+LIMIT ?= 500
 COMPOSE := WEATHER_ENV_PATH="$(WEATHER_ENV_PATH)" docker compose -f $(COMPOSE_FILE) $(if $(ENV_FILE),--env-file $(ENV_FILE),)
 APP_COMPOSE := $(COMPOSE)
 TOOLS_COMPOSE := $(COMPOSE) --profile tools
 
-.PHONY: up base build down clean ui trigger logs fetch ingest narrate narrate-dry narrate-supersede test lint hello-python transform transform-dev docs docs-serve duckdb-ui shell-python shell-dbt
+.PHONY: up base build down clean ui trigger trigger-full logs fetch ingest narrate narrate-dry narrate-supersede narrate-backfill test lint hello-python hello-dbt bootstrap transform transform-dev full-refresh docs docs-serve duckdb-ui shell-python shell-dbt
 
 up: base
 	$(TOOLS_COMPOSE) build
@@ -25,7 +29,7 @@ up: base
 	done
 	@echo "Airflow UI: http://localhost:8080 ($${AIRFLOW_ADMIN_USER:-airflow} / $${AIRFLOW_ADMIN_PASSWORD:-airflow})"
 	$(TOOLS_COMPOSE) run --rm python
-	$(TOOLS_COMPOSE) run --rm dbt build
+	$(TOOLS_COMPOSE) run --rm dbt --version
 
 base:
 	docker build --build-arg VERSION=$(PIPELINE_VERSION) -t $(BASE_IMAGE) ./docker/base
@@ -46,17 +50,24 @@ trigger:
 	$(APP_COMPOSE) exec airflow-apiserver airflow dags unpause weather_pipeline
 	$(APP_COMPOSE) exec airflow-apiserver airflow dags trigger weather_pipeline
 
+trigger-full:
+	$(APP_COMPOSE) exec airflow-apiserver airflow dags unpause weather_pipeline
+	$(APP_COMPOSE) exec airflow-apiserver airflow dags trigger weather_pipeline --conf '{"force_full_refresh": true}'
+
 logs:
 	$(APP_COMPOSE) logs -f airflow-scheduler airflow-dag-processor
 
 hello-python:
 	$(TOOLS_COMPOSE) run --rm python python -m weather_platform --help
 
+hello-dbt:
+	$(TOOLS_COMPOSE) run --rm dbt --version
+
 fetch:
-	$(TOOLS_COMPOSE) run --rm python python -m weather_platform.land
+	$(TOOLS_COMPOSE) run --rm python python -m weather_platform land
 
 ingest:
-	$(TOOLS_COMPOSE) run --rm python python -m weather_platform.ingest
+	$(TOOLS_COMPOSE) run --rm python python -m weather_platform ingest
 
 narrate:
 	$(TOOLS_COMPOSE) run --rm python python -m weather_platform narrate
@@ -67,6 +78,12 @@ narrate-dry:
 narrate-supersede:
 	$(TOOLS_COMPOSE) run --rm python python -m weather_platform narrate --supersede
 
+narrate-backfill:
+	$(TOOLS_COMPOSE) run --rm python python -m weather_platform narrate --limit $(LIMIT)
+
+# Order matters: dbt needs the raw tables created by fetch and ingest.
+bootstrap: fetch ingest transform
+
 test:
 	cd python && uv run pytest -q
 
@@ -74,10 +91,13 @@ lint:
 	cd python && uv run ruff check . && uv run ruff format --check .
 
 transform:
-	$(TOOLS_COMPOSE) run --rm dbt build
+	$(TOOLS_COMPOSE) run --rm dbt build $(DBT_VARS)
 
 transform-dev:
-	docker run --rm -v "$(CURDIR)/dbt:/app" -v weather-warehouse:/data/warehouse $(DBT_IMAGE) build
+	docker run --rm -v "$(CURDIR)/dbt:/app" -v weather-warehouse:/data/warehouse $(DBT_IMAGE) build $(DBT_VARS)
+
+full-refresh:
+	$(TOOLS_COMPOSE) run --rm dbt build --full-refresh $(DBT_VARS)
 
 docs:
 	docker run --rm -v "$(CURDIR)/dbt:/app" -v weather-warehouse:/data/warehouse $(DBT_IMAGE) docs generate

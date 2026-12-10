@@ -4,14 +4,15 @@ from pathlib import Path
 
 import duckdb
 
-from weather_platform.config import Narrative, Validator
-from weather_platform.narrative import (
-    build_prompt,
+from weather_platform.adapters.config import Narrative, Validator
+from weather_platform.domain.narratives import build_prompt, validate_narrative
+from weather_platform.pipeline.narrate import (
     ensure_schema,
-    generate_narratives,
     read_requests,
     supersede,
-    validate_narrative,
+)
+from weather_platform.pipeline.narrate import (
+    run as run_stage,
 )
 
 NOW = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
@@ -130,13 +131,13 @@ def test_requests_feed_prompt_and_deterministic_validation(tmp_path):
     assert requests[0].reason == "missing"
     assert requests[0].city == "Toronto"
 
-    station_day = requests[0].station_day()
-    prompt = build_prompt(station_day)
+    request = requests[0]
+    prompt = build_prompt(request)
     assert "Toronto" in prompt
     assert "3.2" in prompt
-    assert validate_narrative(station_day, "On 2026-12-06, " + NARRATIVES[TORONTO]).passed
+    assert validate_narrative(request, "On 2026-12-06, " + NARRATIVES[TORONTO]).passed
 
-    result = validate_narrative(station_day, "The high was 9.9 °C.")
+    result = validate_narrative(request, "The high was 9.9 °C.")
     assert not result.passed
     assert any("9.9" in issue for issue in result.issues)
 
@@ -145,14 +146,13 @@ def test_generation_persists_outcomes_jsonl_and_stores_context_verbatim(tmp_path
     conn = make_conn(tmp_path)
     generator = FakeGenerator(NARRATIVES)
 
-    run = generate_narratives(
+    run = run_stage(
         conn,
         narrative_config(tmp_path),
         CITIES,
         generator,
         output_dir=tmp_path / "narratives",
         now=NOW,
-        sleep=lambda _: None,
     )
 
     assert len(run.results) == 2
@@ -170,14 +170,13 @@ def test_generation_persists_outcomes_jsonl_and_stores_context_verbatim(tmp_path
     assert len(generator.calls) == 2
 
     conn.execute("delete from main_marts.ops_narrative_requests")
-    again = generate_narratives(
+    again = run_stage(
         conn,
         narrative_config(tmp_path),
         CITIES,
         generator,
         output_dir=tmp_path / "narratives",
         now=NOW,
-        sleep=lambda _: None,
     )
 
     assert again.results == ()
@@ -193,7 +192,7 @@ def test_llm_validation_can_fail_a_narrative(tmp_path):
         '{"grounded": false, "issues": ["high temperature not supported"]}',
     )
 
-    run = generate_narratives(
+    run = run_stage(
         conn,
         narrative_config(tmp_path, llm=True),
         CITIES,
@@ -201,7 +200,6 @@ def test_llm_validation_can_fail_a_narrative(tmp_path):
         limit=1,
         output_dir=tmp_path / "narratives",
         now=NOW,
-        sleep=lambda _: None,
     )
 
     assert len(run.results) == 1
