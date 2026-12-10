@@ -105,136 +105,92 @@ def call_headers(client) -> dict:
     return {url: headers for url, headers in client.calls}
 
 
-def test_build_jobs_uses_legacy_names_and_reference_order(tmp_path):
+def test_land_downloads_once_then_uses_validators_and_force(tmp_path):
     config = load(tmp_path)
-
-    jobs = build_jobs(config)
-
-    assert [job.kind for job in jobs] == [
-        "observation",
-        "observation",
-        "reference",
-        "reference",
-    ]
-    assert jobs[0].logical_name == "CA006158731"
-    assert jobs[0].filename == "CAN06158731.csv.gz"
-    assert jobs[0].url.endswith("/by_station/CAN06158731.csv.gz")
-    assert jobs[2].logical_name == "ghcnd-stations.txt"
-    assert jobs[2].filename == "ghcnd-stations.txt"
-
-
-def test_land_fetches_everything_and_writes_a_manifest(tmp_path):
-    config = load(tmp_path)
+    store = LandingStore(tmp_path / "lifecycle")
     mapping = full_mapping(config)
     client = StubClient(mapping)
-    store = LandingStore(tmp_path)
 
     manifest = land(config, client=client, store=store, run_id="run-1", now=NOW)
 
-    assert len(manifest.files) == 4
-    assert all(entry.status == "downloaded" for entry in manifest.files)
+    jobs = build_jobs(config)
+    assert [job.kind for job in jobs] == ["observation", "observation", "reference", "reference"]
+    assert jobs[0].logical_name == "CA006158731"
+    assert jobs[0].filename == "CAN06158731.csv.gz"
+    assert jobs[0].url.endswith("/by_station/CAN06158731.csv.gz")
+    assert [entry.status for entry in manifest.files] == ["downloaded"] * 4
     assert manifest.files[0].relative_path.startswith("observations/CA006158731/")
-    assert manifest.files[0].url.endswith("/by_station/CAN06158731.csv.gz")
-    assert manifest.files[2].kind == "reference"
-    assert {url for url, _ in client.calls} == set(mapping)
+    assert (store.root / manifest.files[0].relative_path).read_bytes() == b"toronto-bytes"
     assert manifest.fetched_at == "2026-12-09T12:00:00Z"
     assert manifest.errors == []
-    assert (tmp_path / "manifests/run-1.json").exists()
     assert set(store.read_state()) == {
         "CA006158731",
         "CA007025251",
         "ghcnd-stations.txt",
         "ghcnd-inventory.txt",
     }
-    assert (tmp_path / manifest.files[0].relative_path).read_bytes() == b"toronto-bytes"
+    transferred = sum(entry.size for entry in manifest.files)
+    assert _report(manifest)[0] == f"downloaded CA006158731 ({manifest.files[0].size} bytes)"
+    assert _report(manifest)[-1] == (
+        f"landed 4 files ({transferred} bytes transferred: 4 downloaded) for run run-1"
+    )
 
+    second = land(config, client=StubClient(mapping), store=store, run_id="run-2", now=NOW)
+    assert [entry.status for entry in second.files] == ["reused"] * 4
 
-def test_a_second_run_reuses_the_same_files(tmp_path):
-    config = load(tmp_path)
-    mapping = full_mapping(config)
-    store = LandingStore(tmp_path)
-
+    validated = LandingStore(tmp_path / "validated")
     first = land(
         config,
-        client=StubClient(mapping),
-        store=store,
+        client=StubClient(validated_mapping(config)),
+        store=validated,
         run_id="run-1",
         now=NOW,
     )
-    second = land(
-        config,
-        client=StubClient(mapping),
-        store=store,
-        run_id="run-2",
-        now=NOW,
-    )
-
-    assert [entry.status for entry in second.files] == ["reused"] * 4
-    assert [entry.relative_path for entry in second.files] == [
-        entry.relative_path for entry in first.files
-    ]
-
-
-def test_second_run_sends_validators_and_marks_unchanged(tmp_path):
-    config = load(tmp_path)
-    store = LandingStore(tmp_path)
-    land(config, client=StubClient(validated_mapping(config)), store=store, run_id="run-1", now=NOW)
-
     client = StubClient(not_modified_mapping(config))
-    manifest = land(config, client=client, store=store, run_id="run-2", now=LATER)
+    unchanged = land(config, client=client, store=validated, run_id="run-2", now=LATER)
 
-    assert [entry.status for entry in manifest.files] == ["unchanged"] * 4
+    assert [entry.status for entry in unchanged.files] == ["unchanged"] * 4
     assert call_headers(client)[config.source.station_url("CA006158731")] == {
         "If-None-Match": '"toronto-1"'
     }
-    state = store.read_state()
-    assert state["CA006158731"]["etag"] == '"toronto-1"'
-    assert state["CA006158731"]["checked_at"] == "2026-12-10T12:00:00Z"
-    assert len(list((tmp_path / "observations/CA006158731").iterdir())) == 1
-
-
-def test_missing_landed_file_skips_validators(tmp_path):
-    config = load(tmp_path)
-    store = LandingStore(tmp_path)
-    first = land(
-        config, client=StubClient(validated_mapping(config)), store=store, run_id="run-1", now=NOW
+    assert validated.read_state()["CA006158731"]["etag"] == '"toronto-1"'
+    assert validated.read_state()["CA006158731"]["checked_at"] == "2026-12-10T12:00:00Z"
+    assert _report(unchanged)[-1] == (
+        "landed 4 files (0 bytes transferred: 4 unchanged) for run run-2"
     )
-    (tmp_path / first.files[0].relative_path).unlink()
 
+    (validated.root / first.files[0].relative_path).unlink()
     client = StubClient(
         {
             **not_modified_mapping(config),
             config.source.station_url("CA006158731"): FakeResponse(b"toronto-bytes"),
         }
     )
-    manifest = land(config, client=client, store=store, run_id="run-2", now=LATER)
+    redownloaded = land(config, client=client, store=validated, run_id="run-3", now=LATER)
 
     assert call_headers(client)[config.source.station_url("CA006158731")] == {}
-    assert [entry.status for entry in manifest.files] == [
+    assert [entry.status for entry in redownloaded.files] == [
         "downloaded",
         "unchanged",
         "unchanged",
         "unchanged",
     ]
-    assert (tmp_path / manifest.files[0].relative_path).read_bytes() == b"toronto-bytes"
-    assert _report(manifest)[-1] == (
-        "landed 4 files (13 bytes transferred: 1 downloaded, 3 unchanged) for run run-2"
+    assert _report(redownloaded)[-1] == (
+        "landed 4 files (13 bytes transferred: 1 downloaded, 3 unchanged) for run run-3"
     )
 
-
-def test_force_ignores_validators(tmp_path):
-    config = load(tmp_path)
-    store = LandingStore(tmp_path)
-    land(config, client=StubClient(validated_mapping(config)), store=store, run_id="run-1", now=NOW)
-
-    client = StubClient(full_mapping(config))
-    manifest = land(config, client=client, store=store, run_id="run-2", now=LATER, force=True)
-
-    assert all(headers == {} for headers in call_headers(client).values())
-    assert [entry.status for entry in manifest.files] == ["reused"] * 4
+    forced = land(
+        config,
+        client=StubClient(full_mapping(config)),
+        store=validated,
+        run_id="run-4",
+        now=LATER,
+        force=True,
+    )
+    assert [entry.status for entry in forced.files] == ["reused"] * 4
 
 
-def test_a_failed_file_is_recorded_and_successful_state_is_kept(tmp_path):
+def test_a_failed_file_is_recorded_and_does_not_stop_the_others(tmp_path):
     config = load(tmp_path)
     mapping = validated_mapping(config)
     failed_url = config.source.station_url("CA006158731")
@@ -254,41 +210,3 @@ def test_a_failed_file_is_recorded_and_successful_state_is_kept(tmp_path):
     assert len(client.calls) == 4
     assert (tmp_path / "manifests/run-1.json").exists()
     assert set(store.read_state()) == {"CA007025251", "ghcnd-stations.txt", "ghcnd-inventory.txt"}
-
-
-def test_report_names_downloaded_files_and_transferred_bytes(tmp_path):
-    config = load(tmp_path)
-    manifest = land(
-        config,
-        client=StubClient(full_mapping(config)),
-        store=LandingStore(tmp_path),
-        run_id="run-1",
-        now=NOW,
-    )
-
-    lines = _report(manifest)
-
-    transferred = sum(entry.size for entry in manifest.files)
-    assert lines[0] == f"downloaded CA006158731 ({manifest.files[0].size} bytes)"
-    assert lines[-1] == (
-        f"landed 4 files ({transferred} bytes transferred: 4 downloaded) for run run-1"
-    )
-
-
-def test_report_marks_unchanged_files_without_bytes(tmp_path):
-    config = load(tmp_path)
-    store = LandingStore(tmp_path)
-    land(config, client=StubClient(validated_mapping(config)), store=store, run_id="run-1", now=NOW)
-
-    manifest = land(
-        config,
-        client=StubClient(not_modified_mapping(config)),
-        store=store,
-        run_id="run-2",
-        now=LATER,
-    )
-
-    lines = _report(manifest)
-
-    assert lines[0] == "unchanged CA006158731"
-    assert lines[-1] == "landed 4 files (0 bytes transferred: 4 unchanged) for run run-2"

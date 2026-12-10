@@ -1,0 +1,160 @@
+version: 2
+
+models:
+  - name: int_source_versions
+    description: >
+      One row per loaded file version. `is_current` marks the latest load for
+      each logical file, selected by ingestion time and parser version.
+    columns:
+      - name: logical_name
+        description: Station id or reference file name.
+        data_tests:
+          - not_null
+      - name: sha256
+        description: Hash of the landed file.
+        data_tests:
+          - not_null
+      - name: parser_version
+        description: Parser version that produced the loaded rows.
+        data_tests:
+          - not_null
+      - name: ingested_at
+        description: Timestamp of the load.
+        data_tests:
+          - not_null
+      - name: is_current
+        description: True for the latest load of this logical file.
+        data_tests:
+          - not_null
+
+  - name: int_target_stations
+    description: >
+      Stations present in the current observation loads. The station universe
+      is configuration-driven and does not depend on the full station list.
+    columns:
+      - name: station_id
+        description: Normalized GHCN station id.
+        data_tests:
+          - unique
+          - not_null
+
+  - name: int_stations_current
+    description: Current station metadata for the target stations.
+    columns:
+      - name: station_id
+        description: Normalized GHCN station id.
+        data_tests:
+          - unique
+          - not_null
+      - name: station_name
+        description: Human-readable station name.
+        data_tests:
+          - not_null
+
+  - name: int_inventory_current
+    description: >
+      Element availability for the target stations, from the current
+      inventory. This metadata drives element selection in the fact model.
+    columns:
+      - name: station_id
+        description: Normalized GHCN station id.
+        data_tests:
+          - not_null
+      - name: element
+        description: GHCN element code.
+        data_tests:
+          - not_null
+      - name: first_year
+        description: First year the station reports the element.
+        data_tests:
+          - not_null
+      - name: last_year
+        description: Last year the station reports the element.
+        data_tests:
+          - not_null
+
+  - name: int_observations_current
+    description: >
+      Current observations in the reporting window, filtered to the elements
+      each station reports in the inventory.
+    columns:
+      - name: station_id
+        description: Normalized GHCN station id.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_stations_current')
+                field: station_id
+      - name: observation_date
+        description: Observation date.
+        data_tests:
+          - not_null
+      - name: element
+        description: GHCN element code.
+        data_tests:
+          - not_null
+      - name: value
+        description: Raw value in the element's native unit.
+        data_tests:
+          - not_null
+
+  - name: int_station_elements
+    description: >
+      Station and element availability enriched with the element's
+      description, unit, and raw-to-native scale.
+    columns:
+      - name: station_id
+        description: Normalized GHCN station id.
+        data_tests:
+          - not_null
+      - name: element
+        description: GHCN element code.
+        data_tests:
+          - not_null
+      - name: element_description
+        description: Human-readable element description.
+        data_tests:
+          - not_null
+      - name: unit
+        description: Native unit of the element.
+        data_tests:
+          - not_null
+      - name: scale
+        description: Multiplier from the raw GHCN value to the native unit.
+        data_tests:
+          - not_null
+
+  - name: int_ingest_quality
+    description: >
+      One row per loaded file version, with row-level issue counts from the
+      quality schema.
+    columns:
+      - name: logical_name
+        description: Station id or reference file name.
+        data_tests:
+          - not_null
+      - name: sha256
+        description: Hash of the landed file.
+        data_tests:
+          - not_null
+      - name: parser_version
+        description: Parser version that produced the loaded rows.
+        data_tests:
+          - not_null
+      - name: ingested_at
+        description: Timestamp of the load.
+        data_tests:
+          - not_null
+      - name: is_current
+        description: Whether this is the current version of the logical file.
+        data_tests:
+          - not_null
+      - name: issue_rows
+        description: Row-level issues recorded in the quality schema.
+        data_tests:
+          - not_null
+      - name: distinct_rules
+        description: Number of distinct parser rules that rejected rows.
+        data_tests:
+          - not_null

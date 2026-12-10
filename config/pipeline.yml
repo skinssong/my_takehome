@@ -16,13 +16,25 @@ source:
   attempts: 3
   backoff_seconds: 0.5
 
-# Per-station files contain full history. This window is applied at ingest.
+# Per-station files contain full history. The dbt layer applies this window.
 window:
   start: 2025-01-01
   end: 2026-12-06
 
 landing:
   root: /data/landing
+
+narrative:
+  model: gemini-3.5-flash-lite
+  prompt_version: 1
+  max_rows: 50
+  requests_per_minute: 10
+  temperature: 0.2
+  output_root: /data/outputs
+  validator:
+    enabled: true
+    llm: false
+    model: gemini-3.5-flash-lite
 
 targets:
   - station_id: CA006158731

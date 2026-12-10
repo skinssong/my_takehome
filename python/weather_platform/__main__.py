@@ -1,6 +1,6 @@
-def main() -> None:
-    print("hello from the python runner image")
+from __future__ import annotations
 
+from .narrative import main
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

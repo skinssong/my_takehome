@@ -11,6 +11,9 @@ USER app
 
 COPY dbt_project.yml profiles.yml ./
 COPY models ./models
+COPY seeds ./seeds
+COPY macros ./macros
+COPY tests ./tests
 
 ENTRYPOINT ["dbt"]
 CMD ["build"]

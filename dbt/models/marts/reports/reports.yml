@@ -1,0 +1,87 @@
+version: 2
+
+models:
+  - name: rpt_station_element_coverage
+    description: >
+      Observed versus expected observation days per station and element. The
+      expected count comes from the inventory year range intersected with the
+      reporting window.
+    columns:
+      - name: station_id
+        description: Normalized GHCN station id.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_station')
+                field: station_id
+      - name: station_name
+        description: Human-readable station name.
+        data_tests:
+          - not_null
+      - name: element
+        description: GHCN element code.
+        data_tests:
+          - not_null
+      - name: element_description
+        description: Human-readable element description.
+        data_tests:
+          - not_null
+      - name: unit
+        description: Native unit of the element.
+        data_tests:
+          - not_null
+      - name: first_year
+        description: First year the station reports the element.
+      - name: last_year
+        description: Last year the station reports the element.
+      - name: coverage_start
+        description: First day of the expected coverage window.
+      - name: coverage_end
+        description: Last day of the expected coverage window.
+      - name: expected_days
+        description: Days the inventory says the element could be reported.
+        data_tests:
+          - not_null
+      - name: observed_days
+        description: Distinct days with an observation in the fact table.
+        data_tests:
+          - not_null
+      - name: coverage_pct
+        description: Observed days divided by expected days, rounded to 4 places.
+        data_tests:
+          - not_null
+
+  - name: rpt_ingest_quality
+    description: >
+      One row per loaded file version, including legacy parser versions, with
+      row-level issue counts from the quality schema.
+    columns:
+      - name: logical_name
+        description: Station id or reference file name.
+        data_tests:
+          - not_null
+      - name: sha256
+        description: Hash of the landed file.
+        data_tests:
+          - not_null
+      - name: parser_version
+        description: Parser version that produced the loaded rows.
+        data_tests:
+          - not_null
+      - name: rows_loaded
+        description: Number of rows written for this file version.
+      - name: issues
+        description: Number of parsing issues recorded by the loader.
+      - name: run_id
+        description: Landing run that produced the file.
+      - name: ingested_at
+        description: Timestamp of the load.
+      - name: is_current
+        description: Whether this is the current version of the logical file.
+        data_tests:
+          - not_null
+      - name: issue_rows
+        description: Row-level issues recorded in the quality schema.
+      - name: distinct_rules
+        description: Number of distinct parser rules that rejected rows.

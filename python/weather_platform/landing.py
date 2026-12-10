@@ -77,6 +77,10 @@ class Manifest:
         }
 
 
+def safe_run_id(run_id: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]", "_", run_id)
+
+
 class LandingStore:
     def __init__(self, root: str | Path) -> None:
         self.root = Path(root)
@@ -149,6 +153,9 @@ class LandingStore:
         os.replace(name, self.state_path)
         return self.state_path.relative_to(self.root).as_posix()
 
+    def manifest_path(self, run_id: str) -> Path:
+        return self.root / "manifests" / f"{safe_run_id(run_id)}.json"
+
     def write_manifest(self, manifest: Manifest) -> str:
         self.tmp_dir.mkdir(parents=True, exist_ok=True)
         fd, name = tempfile.mkstemp(dir=self.tmp_dir, suffix=".json")
@@ -156,8 +163,7 @@ class LandingStore:
             json.dump(manifest.to_dict(), handle, indent=2, sort_keys=True)
             handle.write("\n")
 
-        safe_run_id = re.sub(r"[^A-Za-z0-9._-]", "_", manifest.run_id)
-        final = self.root / "manifests" / f"{safe_run_id}.json"
+        final = self.manifest_path(manifest.run_id)
         final.parent.mkdir(parents=True, exist_ok=True)
         os.replace(name, final)
         return final.relative_to(self.root).as_posix()

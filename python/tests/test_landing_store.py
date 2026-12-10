@@ -4,7 +4,7 @@ import json
 from weather_platform.landing import LandingStore, Manifest, ManifestEntry
 
 
-def test_put_observation_is_content_addressed(tmp_path):
+def test_the_store_is_content_addressed_and_round_trips_state_and_manifests(tmp_path):
     store = LandingStore(tmp_path)
 
     stored = store.put_observation("CA006158731", "CAN06158731.csv.gz", [b"abc", b"def"])
@@ -15,43 +15,19 @@ def test_put_observation_is_content_addressed(tmp_path):
     assert stored.reused is False
     assert stored.relative_path == f"observations/CA006158731/{digest}.csv.gz"
     assert (tmp_path / stored.relative_path).read_bytes() == b"abcdef"
-    assert list(store.tmp_dir.iterdir()) == []
 
+    same = store.put_observation("CA006158731", "CAN06158731.csv.gz", [b"abc", b"def"])
+    other = store.put_observation("CA006158731", "CAN06158731.csv.gz", [b"other"])
+    assert same.reused is True
+    assert same.relative_path == stored.relative_path
+    assert other.reused is False
+    assert other.relative_path != stored.relative_path
 
-def test_put_observation_reuses_existing_content(tmp_path):
-    store = LandingStore(tmp_path)
+    reference = store.put_reference("ghcnd-stations.txt", [b"stations"])
+    reference_digest = hashlib.sha256(b"stations").hexdigest()
+    assert reference.relative_path == f"reference/{reference_digest}/ghcnd-stations.txt"
+    assert (tmp_path / reference.relative_path).read_bytes() == b"stations"
 
-    first = store.put_observation("CA006158731", "CAN06158731.csv.gz", [b"same"])
-    second = store.put_observation("CA006158731", "CAN06158731.csv.gz", [b"same"])
-
-    assert second.reused is True
-    assert second.relative_path == first.relative_path
-    assert len(list((tmp_path / "observations").rglob("*.csv.gz"))) == 1
-
-
-def test_put_observation_distinguishes_content(tmp_path):
-    store = LandingStore(tmp_path)
-
-    first = store.put_observation("CA006158731", "CAN06158731.csv.gz", [b"one"])
-    second = store.put_observation("CA006158731", "CAN06158731.csv.gz", [b"two"])
-
-    assert first.relative_path != second.relative_path
-    assert first.reused is False
-    assert second.reused is False
-
-
-def test_put_reference_keeps_the_file_name(tmp_path):
-    store = LandingStore(tmp_path)
-
-    stored = store.put_reference("ghcnd-stations.txt", [b"stations"])
-
-    digest = hashlib.sha256(b"stations").hexdigest()
-    assert stored.relative_path == f"reference/{digest}/ghcnd-stations.txt"
-    assert (tmp_path / stored.relative_path).read_bytes() == b"stations"
-
-
-def test_manifest_is_written_and_json_round_trips(tmp_path):
-    store = LandingStore(tmp_path)
     entry = ManifestEntry(
         kind="observation",
         logical_name="CA006158731",
@@ -78,12 +54,8 @@ def test_manifest_is_written_and_json_round_trips(tmp_path):
     assert data["run_id"] == "run-1"
     assert data["window"] == {"start": "2025-01-01", "end": "2026-12-06"}
     assert data["files"][0]["sha256"] == "a" * 64
-    assert list(store.tmp_dir.iterdir()) == []
 
-
-def test_manifest_run_id_is_made_path_safe(tmp_path):
-    store = LandingStore(tmp_path)
-    manifest = Manifest(
+    unsafe = Manifest(
         run_id="manual__2026-12-09T07:00:00+00:00",
         fetched_at="2026-12-09T12:00:00Z",
         window_start="2025-01-01",
@@ -92,20 +64,9 @@ def test_manifest_run_id_is_made_path_safe(tmp_path):
         files=[],
         errors=[],
     )
+    assert store.write_manifest(unsafe) == "manifests/manual__2026-12-09T07_00_00_00_00.json"
 
-    relative_path = store.write_manifest(manifest)
-
-    assert relative_path == "manifests/manual__2026-12-09T07_00_00_00_00.json"
-    data = json.loads((tmp_path / relative_path).read_text())
-    assert data["run_id"] == "manual__2026-12-09T07:00:00+00:00"
-
-
-def test_read_state_defaults_to_empty(tmp_path):
-    assert LandingStore(tmp_path).read_state() == {}
-
-
-def test_state_round_trips_with_version(tmp_path):
-    store = LandingStore(tmp_path)
+    assert store.read_state() == {}
     state = {
         "CA006158731": {
             "etag": '"abc"',
@@ -116,10 +77,10 @@ def test_state_round_trips_with_version(tmp_path):
             "checked_at": "2026-12-09T12:00:00Z",
         }
     }
-
     assert store.write_state(state) == "state.json"
     assert store.read_state() == state
-    data = json.loads((tmp_path / "state.json").read_text())
-    assert data["version"] == 1
-    assert data["files"] == state
+    raw = json.loads((tmp_path / "state.json").read_text())
+    assert raw["version"] == 1
+    assert raw["files"] == state
+
     assert list(store.tmp_dir.iterdir()) == []

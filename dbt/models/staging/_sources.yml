@@ -1,0 +1,158 @@
+version: 2
+
+sources:
+  - name: ghcnd
+    description: Raw GHCN-Daily files loaded by the Python ingestion stage.
+    schema: raw
+    loaded_at_field: ingested_at
+    freshness:
+      warn_after:
+        count: 36
+        period: hour
+      error_after:
+        count: 72
+        period: hour
+    tables:
+      - name: observations
+        description: One row per station, day, and element as landed.
+        columns:
+          - name: station_id
+            description: Normalized GHCN station id in the CA0 form.
+          - name: date
+            description: Observation date.
+          - name: element
+            description: GHCN element code such as TMAX or PRCP.
+          - name: value
+            description: Raw value in the element's native unit.
+          - name: qflag
+            description: GHCN quality flag; empty when the value is unflagged.
+          - name: file_sha256
+            description: Hash of the landed file this row came from.
+          - name: ingested_at
+            description: Timestamp of the load that wrote this row.
+
+      - name: stations
+        description: Station metadata from ghcnd-stations.txt.
+        columns:
+          - name: station_id
+            description: Normalized GHCN station id in the CA0 form.
+          - name: name
+            description: Station name.
+          - name: latitude
+            description: Latitude in decimal degrees.
+          - name: longitude
+            description: Longitude in decimal degrees.
+          - name: elevation
+            description: Elevation in meters.
+          - name: file_sha256
+            description: Hash of the landed file this row came from.
+          - name: ingested_at
+            description: Timestamp of the load that wrote this row.
+
+      - name: inventory
+        description: Element availability by station from ghcnd-inventory.txt.
+        columns:
+          - name: station_id
+            description: Normalized GHCN station id in the CA0 form.
+          - name: element
+            description: GHCN element code.
+          - name: first_year
+            description: First year the station reports the element.
+          - name: last_year
+            description: Last year the station reports the element.
+          - name: file_sha256
+            description: Hash of the landed file this row came from.
+          - name: ingested_at
+            description: Timestamp of the load that wrote this row.
+
+      - name: countries
+        description: Country code lookup from ghcnd-countries.txt.
+        columns:
+          - name: code
+            description: Two-letter country code.
+          - name: name
+            description: Country name.
+          - name: file_sha256
+            description: Hash of the landed file this row came from.
+          - name: ingested_at
+            description: Timestamp of the load that wrote this row.
+
+  - name: narratives
+    description: Narrative outcomes written by the Python narrate stage.
+    schema: narrative
+    tables:
+      - name: daily_narrative
+        description: >
+          One current narrative per station-day, with the validation outcome.
+          The table is application-owned; dbt only reads it.
+        columns:
+          - name: station_id
+            description: Normalized GHCN station id.
+          - name: observation_date
+            description: Observation date the narrative describes.
+          - name: city
+            description: City label from the pipeline configuration.
+          - name: station_name
+            description: Human-readable station name.
+          - name: narrative
+            description: Generated narrative text.
+          - name: model
+            description: Gemini model that produced the narrative.
+          - name: prompt_version
+            description: Prompt template version used for the call.
+          - name: generated_at
+            description: Timestamp of the generation call.
+          - name: input_json
+            description: The request context JSON exactly as read from dbt.
+          - name: validation_status
+            description: passed, failed, skipped, or superseded.
+          - name: validation_issues
+            description: JSON list of validation issues.
+          - name: validator_model
+            description: Validator that produced the status.
+          - name: validated_at
+            description: Timestamp of validation.
+          - name: attempts
+            description: Number of stored attempts for this station-day.
+
+  - name: ingest
+    description: Ingestion bookkeeping written by the Python loader.
+    schema: raw
+    tables:
+      - name: ingest_ledger
+        description: One row per loaded file version and parser version.
+        columns:
+          - name: logical_name
+            description: Station id or reference file name.
+          - name: sha256
+            description: Hash of the landed file.
+          - name: parser_version
+            description: Parser version that produced the loaded rows.
+          - name: rows_loaded
+            description: Number of rows written for this file version.
+          - name: issues
+            description: Number of parsing issues recorded.
+          - name: run_id
+            description: Landing run that produced the file.
+          - name: ingested_at
+            description: Timestamp of the load.
+
+  - name: quality
+    description: Row-level parsing issues recorded during ingestion.
+    schema: quality
+    tables:
+      - name: issues
+        description: One row per rejected or duplicate source line.
+        columns:
+          - name: logical_name
+            description: Station id or reference file name.
+          - name: sha256
+            description: Hash of the landed file.
+          - name: line_number
+            description: One-based line number in the source file.
+          - name: rule
+            description: Parser rule that rejected the line.
+          - name: detail
+            description: Human-readable detail for the issue.
+          - name: ingested_at
+            description: Timestamp of the load.

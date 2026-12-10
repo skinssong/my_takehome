@@ -1,0 +1,84 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: One row per calendar day in the reporting window.
+    columns:
+      - name: date_day
+        description: Calendar date.
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_station
+    description: One row per target station.
+    columns:
+      - name: station_id
+        description: Normalized GHCN station id in the CA0 form.
+        data_tests:
+          - unique
+          - not_null
+      - name: station_name
+        description: Station name from the GHCN station metadata.
+        data_tests:
+          - not_null
+
+  - name: dim_station_element
+    description: >
+      One row per station and element the station reports in the inventory,
+      with the element's description, unit, and scale.
+    columns:
+      - name: station_id
+        description: Normalized GHCN station id in the CA0 form.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_station')
+                field: station_id
+      - name: element
+        description: GHCN element code.
+        data_tests:
+          - not_null
+      - name: unit
+        description: Native unit after scaling, or unknown for unmapped elements.
+        data_tests:
+          - not_null
+      - name: scale
+        description: Multiplier that converts the raw value to the native unit.
+        data_tests:
+          - not_null
+
+  - name: fct_daily_weather
+    description: >
+      One row per station, day, and element. Values are stored raw and scaled;
+      the long grain keeps element selection metadata-driven.
+    columns:
+      - name: station_id
+        description: Normalized GHCN station id in the CA0 form.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_station')
+                field: station_id
+      - name: observation_date
+        description: Observation date.
+        data_tests:
+          - not_null
+      - name: element
+        description: GHCN element code.
+        data_tests:
+          - not_null
+      - name: value_raw
+        description: Value as stored in the source file.
+        data_tests:
+          - not_null
+      - name: value_scaled
+        description: Value converted to the element's native unit.
+        data_tests:
+          - not_null
+      - name: unit
+        description: Native unit of value_scaled.
+        data_tests:
+          - not_null

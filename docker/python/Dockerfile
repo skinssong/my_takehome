@@ -11,4 +11,4 @@ RUN --mount=type=cache,target=/home/app/.cache/uv,uid=10001,gid=10001 uv sync --
 
 ENV PATH="/app/.venv/bin:${PATH}"
 
-CMD ["python", "-m", "weather_platform"]
+CMD ["python", "-m", "weather_platform", "--help"]

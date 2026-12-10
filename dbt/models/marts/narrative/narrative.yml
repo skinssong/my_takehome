@@ -1,0 +1,74 @@
+version: 2
+
+models:
+  - name: ops_narrative_requests
+    description: >
+      Operational interface for the narrate stage. One row per station-day
+      that still needs a Gemini call, with the weather context JSON the call
+      will use. A station-day is requested when it has no narrative, its
+      narrative failed validation or was superseded, or its stored input no
+      longer matches the current mart data. Materialized as a view so a retry
+      re-reads the current outcomes.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: station_id
+        data_type: varchar
+        description: Normalized GHCN station id.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_station')
+                field: station_id
+      - name: observation_date
+        data_type: date
+        description: Observation date the narrative will describe.
+        data_tests:
+          - not_null
+      - name: station_name
+        data_type: varchar
+        description: Human-readable station name.
+        data_tests:
+          - not_null
+      - name: context_json
+        data_type: varchar
+        description: >
+          Weather context for the call: station, date, and each observed
+          element with its value, display unit, and quality flag.
+        data_tests:
+          - not_null
+      - name: reason
+        data_type: varchar
+        description: Why the station-day is requested.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['missing', 'failed', 'superseded', 'stale']
+      - name: attempts
+        data_type: integer
+        description: Prior stored attempts for this station-day.
+        data_tests:
+          - not_null
+
+  - name: rpt_narrative_status
+    description: >
+      Daily narrative coverage: generated, passed, failed, and superseded
+      narratives per observation date, next to the station-days still pending.
+    columns:
+      - name: observation_date
+        description: Observation date the narratives describe.
+        data_tests:
+          - not_null
+      - name: passed
+        description: Narratives that passed validation.
+      - name: failed
+        description: Narratives that failed validation.
+      - name: superseded
+        description: Narratives invalidated by a settings change.
+      - name: pending
+        description: Station-days still requested for this date.
+      - name: last_generated_at
+        description: Timestamp of the most recent generation for this date.

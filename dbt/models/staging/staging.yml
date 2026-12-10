@@ -1,0 +1,160 @@
+version: 2
+
+models:
+  - name: stg_ghcnd__observations
+    description: >
+      One row per observation row in the raw landing table. Every historical
+      load is present; the intermediate layer selects the current load by file
+      hash and ingestion timestamp.
+    columns:
+      - name: station_id
+        description: Normalized GHCN station id in the CA0 form.
+        data_tests:
+          - not_null
+      - name: observation_date
+        description: Observation date.
+        data_tests:
+          - not_null
+      - name: element
+        description: GHCN element code.
+        data_tests:
+          - not_null
+      - name: value
+        description: Raw value in the element's native unit.
+        data_tests:
+          - not_null
+      - name: file_sha256
+        description: Hash of the landed file this row came from.
+        data_tests:
+          - not_null
+      - name: ingested_at
+        description: Timestamp of the load that wrote this row.
+        data_tests:
+          - not_null
+
+  - name: stg_ghcnd__stations
+    description: >
+      One row per station row in the raw landing table, including every
+      historical load.
+    columns:
+      - name: station_id
+        description: Normalized GHCN station id in the CA0 form.
+        data_tests:
+          - not_null
+      - name: file_sha256
+        description: Hash of the landed file this row came from.
+        data_tests:
+          - not_null
+      - name: ingested_at
+        description: Timestamp of the load that wrote this row.
+        data_tests:
+          - not_null
+
+  - name: stg_ghcnd__inventory
+    description: >
+      One row per station and element in the raw inventory, including every
+      historical load. This is the metadata that drives element selection.
+    columns:
+      - name: station_id
+        description: Normalized GHCN station id in the CA0 form.
+        data_tests:
+          - not_null
+      - name: element
+        description: GHCN element code.
+        data_tests:
+          - not_null
+      - name: first_year
+        description: First year the station reports the element.
+        data_tests:
+          - not_null
+      - name: last_year
+        description: Last year the station reports the element.
+        data_tests:
+          - not_null
+
+  - name: stg_ghcnd__countries
+    description: >
+      One row per country in the raw lookup, including every historical load.
+    columns:
+      - name: country_code
+        description: Two-letter country code.
+        data_tests:
+          - not_null
+      - name: country_name
+        description: Country name.
+        data_tests:
+          - not_null
+
+  - name: stg_ingest__ledger
+    description: One row per loaded file version in the ingestion ledger.
+    columns:
+      - name: logical_name
+        description: Station id or reference file name.
+        data_tests:
+          - not_null
+      - name: sha256
+        description: Hash of the landed file.
+        data_tests:
+          - not_null
+      - name: parser_version
+        description: Parser version that produced the loaded rows.
+        data_tests:
+          - not_null
+      - name: rows_loaded
+        description: Number of rows written for this file version.
+        data_tests:
+          - not_null
+      - name: issues
+        description: Number of parsing issues recorded.
+        data_tests:
+          - not_null
+      - name: run_id
+        description: Landing run that produced the file.
+        data_tests:
+          - not_null
+      - name: ingested_at
+        description: Timestamp of the load.
+        data_tests:
+          - not_null
+
+  - name: stg_quality__issues
+    description: One row per rejected or duplicate source line.
+    columns:
+      - name: logical_name
+        description: Station id or reference file name.
+        data_tests:
+          - not_null
+      - name: sha256
+        description: Hash of the landed file.
+        data_tests:
+          - not_null
+      - name: line_number
+        description: One-based line number in the source file.
+        data_tests:
+          - not_null
+      - name: rule
+        description: Parser rule that rejected the line.
+        data_tests:
+          - not_null
+
+  - name: stg_ghcnd__elements
+    description: >
+      One row per GHCN element code from the static element reference seed.
+    columns:
+      - name: element
+        description: GHCN element code.
+        data_tests:
+          - unique
+          - not_null
+      - name: element_description
+        description: Human-readable element description.
+        data_tests:
+          - not_null
+      - name: unit
+        description: Native unit of the element.
+        data_tests:
+          - not_null
+      - name: scale
+        description: Multiplier from the raw GHCN value to the native unit.
+        data_tests:
+          - not_null

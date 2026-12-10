@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -53,11 +53,30 @@ class Target:
 
 
 @dataclass(frozen=True)
+class Validator:
+    enabled: bool = True
+    llm: bool = False
+    model: str = "gemini-3.5-flash-lite"
+
+
+@dataclass(frozen=True)
+class Narrative:
+    model: str = "gemini-3.5-flash-lite"
+    prompt_version: int = 1
+    max_rows: int = 50
+    requests_per_minute: int = 10
+    temperature: float = 0.2
+    output_root: Path = Path("/data/outputs")
+    validator: Validator = field(default_factory=Validator)
+
+
+@dataclass(frozen=True)
 class PipelineConfig:
     source: Source
     window: Window
     targets: tuple[Target, ...]
     landing: Landing
+    narrative: Narrative
 
 
 def _join_url(base: str, path: str) -> str:
@@ -111,6 +130,42 @@ def _targets(raw: list[dict[str, Any]]) -> tuple[Target, ...]:
     return targets
 
 
+def _narrative(raw: dict[str, Any] | None) -> Narrative:
+    raw = raw or {}
+    if not isinstance(raw, dict):
+        raise ConfigError("narrative must be a mapping")
+    validator_raw = raw.get("validator") or {}
+    if not isinstance(validator_raw, dict):
+        raise ConfigError("narrative.validator must be a mapping")
+    try:
+        narrative = Narrative(
+            model=str(raw.get("model", "gemini-3.5-flash-lite")),
+            prompt_version=int(raw.get("prompt_version", 1)),
+            max_rows=int(raw.get("max_rows", 50)),
+            requests_per_minute=int(raw.get("requests_per_minute", 10)),
+            temperature=float(raw.get("temperature", 0.2)),
+            output_root=Path(str(raw.get("output_root", "/data/outputs"))),
+            validator=Validator(
+                enabled=bool(validator_raw.get("enabled", True)),
+                llm=bool(validator_raw.get("llm", False)),
+                model=str(validator_raw.get("model", raw.get("model", "gemini-3.5-flash-lite"))),
+            ),
+        )
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f"narrative: {exc}") from exc
+    if not narrative.model:
+        raise ConfigError("narrative.model must not be empty")
+    if narrative.prompt_version < 1:
+        raise ConfigError("narrative.prompt_version must be at least 1")
+    if narrative.max_rows < 1:
+        raise ConfigError("narrative.max_rows must be at least 1")
+    if not 1 <= narrative.requests_per_minute <= 600:
+        raise ConfigError("narrative.requests_per_minute must be between 1 and 600")
+    if not 0 <= narrative.temperature <= 2:
+        raise ConfigError("narrative.temperature must be between 0 and 2")
+    return narrative
+
+
 def load_config(path: str | Path) -> PipelineConfig:
     path = Path(path)
     try:
@@ -120,6 +175,7 @@ def load_config(path: str | Path) -> PipelineConfig:
             window=_window(raw["window"]),
             targets=_targets(raw["targets"]),
             landing=Landing(Path((raw.get("landing") or {}).get("root", "/data/landing"))),
+            narrative=_narrative(raw.get("narrative")),
         )
     except FileNotFoundError as exc:
         raise ConfigError(f"config file not found: {path}") from exc

@@ -4,3 +4,34 @@ config-version: 2
 profile: weather
 
 model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets:
+  - target
+  - dbt_packages
+
+# The reporting window mirrors config/pipeline.yml. The orchestrator will pass
+# these as vars; the defaults keep a standalone dbt run reproducible.
+vars:
+  window_start: "2025-01-01"
+  window_end: "2026-12-06"
+  # A station-day whose narrative keeps failing validation leaves the request
+  # queue after this many stored attempts and shows up in rpt_narrative_status.
+  narrative_max_attempts: 3
+
+models:
+  weather:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  weather:
+    +schema: reference

@@ -24,6 +24,7 @@ All container definitions live under `docker/`. Compose is `docker/compose.yml`,
 |---|---|
 | `make up` | Build and start everything, then run the hello containers |
 | `make fetch` | Fetch the five station files and four reference files into the landing volume |
+| `make ingest` | Load the newest land run into the DuckDB warehouse |
 | `make test` | Run the Python test suite on the host |
 | `make hello-python` | Run the Python hello container |
 | `make hello-dbt` | Run `dbt build` in the dbt image |
@@ -66,6 +67,18 @@ The landing store is content addressed. Station files land under `observations/<
 Land keeps the ETag and Last-Modified of each file in `state.json` on the landing volume and sends them with the next request. NCEI answers `304 Not Modified` when nothing changed, and land records `unchanged` without downloading anything; the five station files normally change daily, while the reference files change every few days. If a state entry points at a file that no longer exists, or `--force` is passed, land skips the validators and downloads again. The command prints one line per file and a summary, both counting only the bytes actually transferred.
 
 A failed file is recorded in the manifest with its error, the remaining files are still attempted, and the task exits non-zero so the run stops before ingest. The state and manifest are written either way, so a retry only refetches the failed files. The station files are requested under the legacy `CAN` name that NCEI serves, while every warehouse id stays in the `CA0` form.
+
+## Ingest
+
+`make ingest` runs `python -m weather_platform.ingest` in the Python image. It reads the manifest of the newest land run, or the run named by `--run-id`, and loads each file into the DuckDB warehouse on the `weather-warehouse` volume.
+
+Observations go to `raw.observations` with their flags, the file's sha256, and the load timestamp. Reference files go to `raw.stations`, `raw.inventory`, and `raw.countries`. Rows never overwrite each other: a new file version appends a new set of rows, and dbt staging keeps the latest version per station, so revisions stay visible in raw. `readme.txt` is landed for provenance and ignored here.
+
+The raw tables are derived from the parser dataclasses in `python/weather_platform/ghcnd.py`, and the operational tables — `raw.station_watermark`, `raw.ingest_ledger`, `quality.issues` — are declared in `python/weather_platform/schema.py`. The DDL, insert, and upsert statements are generated from either definition, so the loader carries no hand-written SQL.
+
+Each file is streamed line by line and inserted in batches of 10,000 rows inside its own transaction. Memory stays bounded however large the file is, and a failure still rolls back the whole file.
+
+Each file loads in one transaction that also updates `raw.station_watermark` and writes a row to `raw.ingest_ledger`, keyed by `(logical_name, sha256, parser_version)`. That makes retries safe: files already committed are skipped without touching the landing copy, a failed file rolls back with no partial rows, and the remaining files still load. The command exits non-zero if any file failed, so the DAG stops before dbt. Anomalies are written to `quality.issues` with the file version and line number.
 
 ## Reset
 

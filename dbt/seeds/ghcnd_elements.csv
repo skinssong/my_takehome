@@ -1,0 +1,10 @@
+element,description,unit,display_unit,scale
+TAVG,Average daily temperature,degrees_c,°C,0.1
+TMAX,Maximum temperature,degrees_c,°C,0.1
+TMIN,Minimum temperature,degrees_c,°C,0.1
+PRCP,Precipitation,mm,mm,0.1
+SNOW,Snowfall,mm,mm,1
+SNWD,Snow depth,mm,mm,1
+AWND,Average daily wind speed,m_per_s,m/s,0.1
+WSFG,Peak gust wind speed,m_per_s,m/s,0.1
+WDFG,Direction of peak wind gust,degrees,degrees,1

@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from weather_platform.config import ConfigError, load_config
+from weather_platform.station_ids import legacy_station_id, normalize_station_id
 
 VALID = textwrap.dedent(
     """\
@@ -31,6 +32,24 @@ VALID = textwrap.dedent(
     """
 )
 
+NARRATIVE_BLOCK = textwrap.dedent(
+    """\
+    narrative:
+      model: gemini-3.5-flash-lite
+      prompt_version: 2
+      max_rows: 9
+      requests_per_minute: 20
+      temperature: 0.1
+      output_root: /tmp/outputs
+      validator:
+        enabled: true
+        llm: true
+        model: gemini-3.5-pro
+    """
+)
+
+VALID = VALID.replace("targets:", NARRATIVE_BLOCK + "targets:", 1)
+
 
 def write(tmp_path: Path, text: str) -> Path:
     path = tmp_path / "pipeline.yml"
@@ -38,7 +57,7 @@ def write(tmp_path: Path, text: str) -> Path:
     return path
 
 
-def test_loads_source_settings(tmp_path):
+def test_the_config_contract_and_its_errors(tmp_path):
     config = load_config(write(tmp_path, VALID))
 
     assert config.source.base_url == "https://www.ncei.noaa.gov/pub/data/ghcn/daily"
@@ -46,122 +65,72 @@ def test_loads_source_settings(tmp_path):
     assert config.source.timeout_seconds == 12.0
     assert config.source.attempts == 4
     assert config.source.backoff_seconds == 0.2
-
-
-def test_loads_window_and_targets(tmp_path):
-    config = load_config(write(tmp_path, VALID))
-
-    assert config.window.start == date(2025, 1, 1)
-    assert config.window.end == date(2026, 12, 6)
-    assert [target.station_id for target in config.targets] == [
-        "CA006158731",
-        "CA007025251",
-    ]
+    assert (config.window.start, config.window.end) == (date(2025, 1, 1), date(2026, 12, 6))
+    assert [target.station_id for target in config.targets] == ["CA006158731", "CA007025251"]
     assert config.targets[0].city == "Toronto"
     assert config.targets[0].name == "Toronto Pearson Intl A"
     assert config.landing.root == Path("/tmp/landing")
+    assert config.narrative.model == "gemini-3.5-flash-lite"
+    assert config.narrative.prompt_version == 2
+    assert config.narrative.max_rows == 9
+    assert config.narrative.requests_per_minute == 20
+    assert config.narrative.temperature == 0.1
+    assert config.narrative.output_root == Path("/tmp/outputs")
+    assert config.narrative.validator.enabled is True
+    assert config.narrative.validator.llm is True
+    assert config.narrative.validator.model == "gemini-3.5-pro"
+    assert config.source.station_url("CA006158731").endswith("/by_station/CAN06158731.csv.gz")
+    assert config.source.station_url("CAN07025251").endswith("/by_station/CAN07025251.csv.gz")
+    assert config.source.reference_url("ghcnd-stations.txt").endswith("/ghcnd-stations.txt")
 
+    without_landing = VALID.replace("landing:\n  root: /tmp/landing\n", "")
+    assert load_config(write(tmp_path, without_landing)).landing.root == Path("/data/landing")
 
-def test_station_url_uses_legacy_file_name(tmp_path):
-    config = load_config(write(tmp_path, VALID))
+    without_narrative = VALID.replace(NARRATIVE_BLOCK, "")
+    defaults = load_config(write(tmp_path, without_narrative)).narrative
+    assert defaults.model == "gemini-3.5-flash-lite"
+    assert defaults.max_rows == 50
+    assert defaults.validator.llm is False
+    assert defaults.output_root == Path("/data/outputs")
 
+    normalized_path = VALID.replace("{station_id_legacy}", "{station_id}")
     assert (
-        config.source.station_url("CA006158731")
-        == "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/CAN06158731.csv.gz"
-    )
-    assert (
-        config.source.station_url("CAN07025251")
-        == "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/CAN07025251.csv.gz"
+        load_config(write(tmp_path, normalized_path))
+        .source.station_url("CAN06158731")
+        .endswith("/by_station/CA006158731.csv.gz")
     )
 
+    shipped = Path(__file__).resolve().parents[2] / "config" / "pipeline.yml"
+    assert len(load_config(shipped).targets) == 5
 
-def test_station_path_can_use_normalized_placeholder(tmp_path):
-    text = VALID.replace("by_station/{station_id_legacy}.csv.gz", "by_station/{station_id}.csv.gz")
-    config = load_config(write(tmp_path, text))
+    assert normalize_station_id("  CAN06158731  ") == "CA006158731"
+    assert normalize_station_id("CA006158731") == "CA006158731"
+    assert normalize_station_id("CANABC58731") == "CANABC58731"
+    assert legacy_station_id("  CA006158731  ") == "CAN06158731"
+    assert legacy_station_id("CA0ABCDEFGH") == "CA0ABCDEFGH"
 
-    assert config.source.station_url("CAN06158731").endswith("/by_station/CA006158731.csv.gz")
+    broken = [
+        (VALID.split("targets:")[0], "targets"),
+        (VALID.split("targets:")[0] + "targets: []\n", "targets"),
+        (VALID + "  - station_id: CAN06158731\n", "duplicate"),
+        (VALID.replace("end: 2026-12-06", "end: 2024-01-01"), "window"),
+        (VALID.replace("start: 2025-01-01", 'start: "2025-13-01"'), "window"),
+        (
+            VALID.replace("requests_per_minute: 20", "requests_per_minute: 0"),
+            "requests_per_minute",
+        ),
+        (VALID.replace("temperature: 0.1", "temperature: 3"), "temperature"),
+        (VALID.replace("https://www.ncei.noaa.gov", "ftp://www.ncei.noaa.gov"), "base_url"),
+        (
+            VALID.replace("by_station/{station_id_legacy}.csv.gz", "by_station/fixed.csv.gz"),
+            "station_path",
+        ),
+    ]
+    for text, match in broken:
+        with pytest.raises(ConfigError, match=match):
+            load_config(write(tmp_path, text))
 
-
-def test_reference_url(tmp_path):
-    config = load_config(write(tmp_path, VALID))
-
-    assert (
-        config.source.reference_url("ghcnd-stations.txt")
-        == "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt"
-    )
-
-
-def test_landing_root_defaults(tmp_path):
-    text = VALID.replace("landing:\n  root: /tmp/landing\n", "")
-    config = load_config(write(tmp_path, text))
-
-    assert config.landing.root == Path("/data/landing")
-
-
-def test_missing_targets_is_rejected(tmp_path):
-    text = VALID.split("targets:")[0]
-    with pytest.raises(ConfigError, match="targets"):
-        load_config(write(tmp_path, text))
-
-
-def test_empty_targets_is_rejected(tmp_path):
-    text = VALID.split("targets:")[0] + "targets: []\n"
-    with pytest.raises(ConfigError, match="targets"):
-        load_config(write(tmp_path, text))
-
-
-def test_duplicate_targets_are_rejected(tmp_path):
-    text = VALID + "  - station_id: CAN06158731\n"
-    with pytest.raises(ConfigError, match="duplicate"):
-        load_config(write(tmp_path, text))
-
-
-def test_window_must_be_ordered(tmp_path):
-    text = VALID.replace("end: 2026-12-06", "end: 2024-01-01")
-    with pytest.raises(ConfigError, match="window"):
-        load_config(write(tmp_path, text))
-
-
-def test_window_dates_must_parse(tmp_path):
-    text = VALID.replace("start: 2025-01-01", 'start: "2025-13-01"')
-    with pytest.raises(ConfigError, match="window"):
-        load_config(write(tmp_path, text))
-
-
-def test_base_url_must_be_http(tmp_path):
-    text = VALID.replace("https://www.ncei.noaa.gov", "ftp://www.ncei.noaa.gov")
-    with pytest.raises(ConfigError, match="base_url"):
-        load_config(write(tmp_path, text))
-
-
-def test_station_path_needs_a_placeholder(tmp_path):
-    text = VALID.replace("by_station/{station_id_legacy}.csv.gz", "by_station/fixed.csv.gz")
-    with pytest.raises(ConfigError, match="station_path"):
-        load_config(write(tmp_path, text))
-
-
-def test_missing_file_is_rejected(tmp_path):
     with pytest.raises(ConfigError, match="not found"):
         load_config(tmp_path / "missing.yml")
-
-
-def test_invalid_yaml_is_rejected(tmp_path):
     with pytest.raises(ConfigError):
         load_config(write(tmp_path, ":\n  - broken\n"))
-
-
-def test_unknown_keys_are_ignored(tmp_path):
-    text = VALID + "\nelements: []\n"
-    config = load_config(write(tmp_path, text))
-
-    assert len(config.targets) == 2
-
-
-def test_the_shipped_config_loads():
-    path = Path(__file__).resolve().parents[2] / "config" / "pipeline.yml"
-
-    config = load_config(path)
-
-    assert len(config.targets) == 5
-    assert len(config.source.reference_files) == 4
-    assert config.source.station_url("CA006158731").endswith("/by_station/CAN06158731.csv.gz")

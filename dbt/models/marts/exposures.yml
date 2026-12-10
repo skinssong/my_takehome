@@ -1,0 +1,30 @@
+version: 2
+
+exposures:
+  - name: weather_narratives
+    type: application
+    maturity: high
+    description: >
+      The Python narrate stage reads ops_narrative_requests (which carries the
+      narrative context built from the fact and dimensions), calls Gemini for
+      each pending station-day, validates the narrative, and writes the
+      outcome back to the application-owned narrative.daily_narrative table.
+    depends_on:
+      - ref('ops_narrative_requests')
+    owner:
+      name: Data Platform
+      email: data-platform@example.com
+
+  - name: weather_reporting
+    type: dashboard
+    maturity: medium
+    description: >
+      Reporting surface for element coverage, ingestion quality, and daily
+      narrative coverage across the five airport stations.
+    depends_on:
+      - ref('rpt_station_element_coverage')
+      - ref('rpt_ingest_quality')
+      - ref('rpt_narrative_status')
+    owner:
+      name: Data Platform
+      email: data-platform@example.com

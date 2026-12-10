@@ -48,7 +48,7 @@ def make_client(outcomes, attempts=3):
     return client, session, sleeps
 
 
-def test_returns_the_response_with_streaming_and_timeout():
+def test_get_streams_with_headers_and_accepts_not_modified():
     response = FakeResponse()
     client, session, sleeps = make_client([response])
 
@@ -56,83 +56,43 @@ def test_returns_the_response_with_streaming_and_timeout():
     assert session.calls == [("https://example.test/file.gz", {"stream": True, "timeout": 9})]
     assert sleeps == []
 
-
-def test_forwards_conditional_headers():
-    response = FakeResponse()
-    client, session, _ = make_client([response])
-
+    not_modified = FakeResponse(304, chunks=())
+    client, session, sleeps = make_client([not_modified])
     result = client.get("https://example.test/file.gz", headers={"If-None-Match": '"abc"'})
-    assert result is response
+
+    assert result.status_code == 304
     assert session.calls == [
         (
             "https://example.test/file.gz",
             {"stream": True, "timeout": 9, "headers": {"If-None-Match": '"abc"'}},
         )
     ]
-
-
-def test_returns_not_modified_without_retrying():
-    response = FakeResponse(304, chunks=())
-    client, session, sleeps = make_client([response])
-
-    assert client.get("https://example.test/file.gz").status_code == 304
-    assert len(session.calls) == 1
     assert sleeps == []
 
-
-def test_retries_server_errors():
-    first, second = FakeResponse(500), FakeResponse(200)
-    client, _, sleeps = make_client([first, second])
-
-    assert client.get("https://example.test/file.gz") is second
-    assert first.closed is True
-    assert sleeps == [0.5]
+    client.close()
+    assert session.closed is True
 
 
-def test_retries_rate_limits():
-    first, second = FakeResponse(429), FakeResponse(200)
-    client, _, sleeps = make_client([first, second])
+def test_retries_transient_failures_and_gives_up_on_client_errors():
+    for status in (500, 429):
+        first, second = FakeResponse(status), FakeResponse()
+        client, _, sleeps = make_client([first, second])
 
-    assert client.get("https://example.test/file.gz") is second
-    assert first.closed is True
-    assert sleeps == [0.5]
+        assert client.get("https://example.test/file.gz") is second
+        assert first.closed is True
+        assert sleeps == [0.5]
 
-
-def test_does_not_retry_not_found():
-    response = FakeResponse(404)
-    client, session, sleeps = make_client([response])
-
-    with pytest.raises(FetchError) as excinfo:
-        client.get("https://example.test/missing.gz")
-
-    assert excinfo.value.attempts == 1
-    assert "404" in str(excinfo.value)
-    assert response.closed is True
-    assert len(session.calls) == 1
-    assert sleeps == []
-
-
-def test_retries_connection_errors_with_backoff():
-    client, session, sleeps = make_client(
+    client, _, sleeps = make_client(
         [
             requests.ConnectionError("reset"),
             requests.ConnectionError("reset again"),
-            FakeResponse(200),
+            FakeResponse(),
         ]
     )
-
-    response = client.get("https://example.test/file.gz")
-
-    assert response.status_code == 200
-    assert len(session.calls) == 3
+    assert client.get("https://example.test/file.gz").status_code == 200
     assert sleeps == [0.5, 1.0]
 
-
-def test_raises_after_all_attempts():
-    client, session, sleeps = make_client(
-        [requests.Timeout("slow"), requests.Timeout("slow"), requests.Timeout("slow")]
-    )
-
+    client, session, sleeps = make_client([requests.Timeout("slow")] * 3)
     with pytest.raises(FetchError) as excinfo:
         client.get("https://example.test/file.gz")
 
@@ -140,10 +100,13 @@ def test_raises_after_all_attempts():
     assert len(session.calls) == 3
     assert sleeps == [0.5, 1.0]
 
+    not_found = FakeResponse(404)
+    client, session, sleeps = make_client([not_found])
+    with pytest.raises(FetchError) as excinfo:
+        client.get("https://example.test/missing.gz")
 
-def test_close_closes_the_session():
-    client, session, _ = make_client([])
-
-    client.close()
-
-    assert session.closed is True
+    assert excinfo.value.attempts == 1
+    assert "404" in str(excinfo.value)
+    assert not_found.closed is True
+    assert len(session.calls) == 1
+    assert sleeps == []

@@ -56,7 +56,8 @@ with DAG(
     ingest = runner(
         "ingest",
         PYTHON_IMAGE,
-        "python -m weather_platform",
+        "python -m weather_platform.ingest --config /app/config/pipeline.yml"
+        " --run-id {{ run_id }}",
         [LANDING, WAREHOUSE, OUTPUTS, CONFIG],
     )
     model = runner("model", DBT_IMAGE, "build", [WAREHOUSE])
@@ -69,7 +70,11 @@ with DAG(
         )
         narrate_env["WEATHER_ENV_FILE"] = "/run/weather/.env"
     narrate = runner(
-        "narrate", PYTHON_IMAGE, "python -m weather_platform", narrate_mounts, narrate_env
+        "narrate",
+        PYTHON_IMAGE,
+        "python -m weather_platform narrate",
+        narrate_mounts,
+        narrate_env,
     )
 
     land >> ingest >> model >> narrate
