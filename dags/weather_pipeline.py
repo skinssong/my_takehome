@@ -71,10 +71,12 @@ def dbt_command(*, full_refresh: bool = False) -> str:
 @task.branch
 def choose_model_run() -> str:
     context = get_current_context()
-    conf = context["dag_run"].conf or {}
+    dag_run = context["dag_run"]
+    conf = dag_run.conf or {}
     if conf.get("force_full_refresh"):
         return "model_full"
-    if context["logical_date"].weekday() == FULL_REFRESH_WEEKDAY:
+    run_date = dag_run.logical_date or dag_run.start_date
+    if run_date.weekday() == FULL_REFRESH_WEEKDAY:
         return "model_full"
     return "model_daily"
 
