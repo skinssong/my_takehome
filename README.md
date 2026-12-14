@@ -82,7 +82,7 @@ The run used here produced 23,541 fact rows across 3,523 station-days. `make nar
 
 ## Architecture
 
-![Runtime topology](docs/runtime-topology.svg)
+![Runtime topology: Airflow dispatches containers that share the landing and warehouse volumes and call NCEI and Gemini](docs/runtime-topology.svg)
 
 Airflow schedules the DAG and creates a separate container for each task through the Docker socket. The Python image runs land, ingest, and narrate. The dbt image runs the model and refresh tasks. Named volumes store the landing files, the DuckDB warehouse, the narrative outputs, and the configuration. Postgres stores Airflow metadata.
 
@@ -94,7 +94,7 @@ Land downloads the five station files and four reference files. Ingest reads the
 
 ## Ingestion and idempotency
 
-![Ingestion stages](docs/ingestion-stages.svg)
+![Ingestion and idempotency: conditional fetch, ledger check, one transaction, raw versions, current selection, incremental fact](docs/ingestion-stages.svg)
 
 Land has one job. It fetches bytes. Station files go under `observations/<station>/<sha256>.csv.gz`, and reference files go under `reference/<sha256>/<name>`. Land records the ETag and Last-Modified value in `state.json`. The next run sends those validators. A `304` writes an `unchanged` manifest entry that points at the existing file. New bytes get a new hash and a new path.
 
@@ -151,7 +151,7 @@ Then refresh the config volume with `make up` and trigger a run. Land downloads 
 
 ## Data model
 
-![dbt lineage](docs/dbt-dag.svg)
+![dbt build graph by track and layer: core GHCN, audit, and narrative tracks across staging, intermediate, and mart columns, with refs colored by grain, support, and ops](docs/dbt-dag.svg)
 
 | Layer | Models | Grain or role |
 |---|---|---|
@@ -166,6 +166,8 @@ Marts read intermediate models and other marts, never staging. `rpt_` tables are
 `fct_daily_weather` is incremental. Its unique key is `(station_id, observation_date, element)`, and each run reloads the trailing seven days with `delete+insert`. The Sunday full refresh rebuilds the full window.
 
 ## Narratives and validation
+
+![Narrative request lifecycle: a station-day is queued with a reason, generated and validated, then current, retried, or exhausted at three attempts](docs/narrative-lifecycle.svg)
 
 The narrate stage reads the request queue newest first. Each request includes the station name, city, date, and the observations that exist for that day, with display units. The prompt asks for two to four sentences and forbids invented values. It also asks the model to call flagged observations provisional.
 
